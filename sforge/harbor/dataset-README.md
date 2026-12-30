@@ -1,14 +1,13 @@
 # Infrathon on Harbor
 
-[![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white)](https://github.com/InfrathonX/Infrathon)
-[![arXiv](https://img.shields.io/badge/arXiv-2611.11995-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.11995)
-[![Homepage](https://img.shields.io/badge/Homepage-0969da?logo=googlechrome&logoColor=white)](https://infrathonx.github.io)
-[![Dataset](https://img.shields.io/badge/Dataset-ffcc4d?logo=huggingface&logoColor=black)](https://huggingface.co/datasets/Infrathon/Infrathon)
+**[GitHub](https://github.com/InfrathonX/Infrathon)** · **[Paper](https://arxiv.org/abs/2611.11995)** · **[Website](https://infrathonx.github.io)** · **[Data](https://huggingface.co/datasets/Infrathon/Infrathon)**
 
 The 25 tasks of [Infrathon](https://github.com/InfrathonX/Infrathon), packaged for
 [Harbor](https://github.com/harbor-framework/harbor). An agent has 12 or 24 hours to make a real ML system
 faster or better, and an independent Judge scores its submissions on held-out workloads. The benchmark, its
 results and each task's rules are described in the Infrathon repository; this page covers running it with Harbor.
+
+![How a run works: the agent edits and tests in its Work container and submits; an LLM integrity review passes or rejects the submission; the Judge runs the held-out workloads and scores it; the feedback goes back to the agent. The result is the best valid score within the time budget.](https://infrathonx.github.io/assets/img/homepage/run-overview.gif)
 
 ## Run a task
 
