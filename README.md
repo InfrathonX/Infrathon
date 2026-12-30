@@ -44,6 +44,7 @@
   <a href="https://infrathonx.github.io/blog.html"><img src="https://img.shields.io/badge/Blog-8250df?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik01IDNoMTBsNCA0djE0SDV6IE0xNSAzdjVoNCBNOCAxMmg4IE04IDE2aDgiLz48L3N2Zz4=" alt="Blog"></a>
   <a href="https://huggingface.co/datasets/Infrathon/Infrathon"><img src="https://img.shields.io/badge/Dataset-ffcc4d?logo=huggingface&logoColor=black" alt="Hugging Face dataset"></a>
   <a href="https://hub.docker.com/r/infrathon/infrathon"><img src="https://img.shields.io/badge/Docker%20Hub-2496ED?logo=docker&logoColor=white" alt="Docker Hub images"></a>
+  <a href="https://hub.harborframework.com/orgs/infrathon/datasets/infrathon/latest/readme"><img src="https://img.shields.io/badge/Harbor%20Hub-0f766e?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iNSIgcj0iMyIvPjxwYXRoIGQ9Ik0xMiAyMlY4TTUgMTJIMmExMCAxMCAwIDAgMCAyMCAwaC0zIi8%2BPC9zdmc%2B" alt="Harbor Hub dataset"></a>
 </p>
 
 <p align="center"><b>25 tasks</b> · <b>12–24 hours</b> per run · <b>6 frontier agents</b> · <b>150 runs, 10,000+ H100 GPU-hours</b></p>
@@ -60,7 +61,7 @@ score it reaches within its budget.
 ## News
 
 - **[2026/12]** 🔥 **NEW: Infrathon is on [Harbor](https://github.com/harbor-framework/harbor).** All 25 tasks are on
-  [Harbor Hub](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon) and run without cloning this
+  [Harbor Hub](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon/latest/readme) and run without cloning this
   repository. See [Running on Harbor](#running-on-harbor).
 
 ## What agents do with 24 hours
