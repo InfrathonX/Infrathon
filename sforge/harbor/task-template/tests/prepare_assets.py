@@ -46,9 +46,6 @@ def prepare(root, hw, *, download=False, source=None, full=False):
     if download or source:
         if download:
             os.environ.pop("INFRATHON_ASSETS_SOURCE", None)
-        if (HERE / "prepare_extra.py").is_file():
-            import prepare_extra
-            getattr(prepare_extra, "requirements", lambda _: None)(root)
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
         if os.getuid() == assets.AGENT_UID and any(
                 item.get("owner") == "root" for item in assets.load_manifest(TASK)["assets"]):

@@ -112,9 +112,6 @@ def settings(ask, filesafe, profile):
         hw = inputs.hardware(ask("Hardware (h100-94gb-400w / h100-80gb-700w)"))
     if not hw:
         raise ValueError("Select the hardware for this machine.")
-    if (inputs.HERE / "prepare_extra.py").is_file():
-        import prepare_extra
-        getattr(prepare_extra, "requirements", lambda _: None)(root)
     values = gpu_settings(ask, port["gpus"])
     if port["launcher"] == "concurrent-serving":
         if os.environ.get("INFRATHON_DEDICATED_DOCKER") != "1":

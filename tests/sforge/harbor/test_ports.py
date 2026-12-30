@@ -149,7 +149,8 @@ def cli(*args):
 
 
 def files(root):
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*")
+            if p.is_file() and "__pycache__" not in p.parts}
 
 
 def test_cli_lists_every_task_and_exports_by_either_name(tmp_path):

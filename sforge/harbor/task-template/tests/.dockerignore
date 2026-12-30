@@ -11,7 +11,6 @@ setup_run.py
 **/final_cases.json
 port_setup.py
 upstream_assets.py
-materialize/
 prepare_extra.py
 host/
 host_*.py

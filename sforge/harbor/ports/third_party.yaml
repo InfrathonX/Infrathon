@@ -107,9 +107,6 @@ tasks:
   - files: tests/task_runtime/kv_scoring_metric.py
     project: NVIDIA/kvpress
     note: the RULER string match
-  - files: tests/materialize/scripts/prepare_items.py
-    project: snu-mllab/KVzip
-    note: the class `Needle`, from `data/needle/data.py`
   lmcache-kv-transfer:
   - files: solution/kernel_v001.cu
     project: LMCache/LMCache

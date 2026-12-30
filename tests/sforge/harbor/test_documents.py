@@ -10,7 +10,7 @@ from sforge.harbor.inventory import inventory
 from sforge.harbor.ports.guide import introduction, texts
 from sforge.harbor.ports.layout import ORGANIZATION, VERSION
 
-from _harbor_support import EXTRAS, REPO, SOURCE, TASKS
+from _harbor_support import REPO, SOURCE, TASKS
 
 ROWS = {row["launcher"]: row for row in inventory(SOURCE)}
 
@@ -101,32 +101,17 @@ def test_reviewer_gets_every_brief_the_policy_names():
     assert all((TASKS / t / "tests/Dockerfile").read_text().count("COPY --from=work ") == 1 for t in others)
 
 
-@pytest.mark.parametrize("alias,packages", [("kvpress-kv-eviction-scratch", ["pyarrow"]), (
-    "kvzip-kv-scoring", ["pyarrow", "transformers", "tokenizers", "jinja2", "torch"])])
-def test_missing_packages_are_reported_before_the_download(tmp_path, monkeypatch, alias, packages):
-    import importlib.util
-    import sys
-
-    monkeypatch.syspath_prepend(str(TASKS / ROWS[alias]["task"] / "tests"))
-    for key in ("upstream_assets", "prepare_extra"):
-        monkeypatch.setitem(sys.modules, key, None)
-        del sys.modules[key]
-    spec = importlib.util.spec_from_file_location("prepare_extra", TASKS / ROWS[alias]["task"] / "tests/prepare_extra.py")
-    extra = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(extra)
-    assert (TASKS / ROWS[alias]["task"] / "tests/prepare_extra.py").read_bytes() == (EXTRAS / "kv_inputs.py").read_bytes()
-    asked = []
-    monkeypatch.setattr(extra.subprocess, "check_output", lambda cmd, **_: asked.append(cmd[3:]) or "pyarrow\n")
-    with pytest.raises(ValueError, match="lacks pyarrow. Set INFRATHON_KV_PYTHON"):
-        extra.requirements(tmp_path)
-    assert asked == [packages]
-    # The packages are needed once: finished inputs are only verified.
-    judge = tmp_path / ROWS[alias]["task"] / "judge"
-    judge.mkdir(parents=True)
-    for name in ("final_items.jsonl.gz", "released_weights_fingerprint.pt"):
-        (judge / name).touch()
-    monkeypatch.setattr(extra.subprocess, "check_output", lambda cmd, **_: "")
-    extra.requirements(tmp_path)
+@pytest.mark.parametrize("alias", ["kvpress-kv-eviction-scratch", "kvzip-kv-scoring"])
+def test_kv_items_are_downloaded_not_rebuilt(alias):
+    task = TASKS / ROWS[alias]["task"]
+    assert not (task / "tests/prepare_extra.py").exists() and not (task / "tests/materialize").exists()
+    assets = {a["path"]: a for a in json.loads((task / "tests/assets_manifest.json").read_text())["assets"]}
+    private = (task / "tests/Dockerfile").read_text()
+    for name in ("final_items.jsonl.gz", *(["released_weights_fingerprint.pt"] if alias == "kvzip-kv-scoring" else [])):
+        asset = assets["judge/" + name]
+        assert asset["source"]["kind"] == "infrathon-dataset" and asset["consumer"].startswith("judge")
+        assert name in private
+    assert not any(a["consumer"] == "build" for a in assets.values())
 
 
 def test_serving_loopback_bypasses_the_proxy():

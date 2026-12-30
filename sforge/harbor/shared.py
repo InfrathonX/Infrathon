@@ -90,8 +90,6 @@ def extras(port: Dict) -> Dict[str, str]:
         files["environment/wait_for_pinning.py"] = files["tests/wait_for_pinning.py"] = "wait_for_pinning.py"
     if launcher == "llada-h100":
         files["tests/decoder_setup.py"] = "decoder_setup.py"
-    if launcher in ("kvzip-kv-scoring", "kvpress-kv-eviction-scratch"):
-        files["tests/prepare_extra.py"] = "kv_inputs.py"
     if launcher == "quant-videogen":
         files["tests/prepare_extra.py"] = "quant_inputs.py"
     if adapter:

@@ -33,9 +33,9 @@ tasks:
       This task needs a Docker host that runs nothing else, with `jq`, and preparation before options `1` to `3`:
 
       1. Run `python tests/prepare_assets.py --download` in the task directory.
-      2. Clone Infrathon at commit `d5594fa2b261592c3fa5ce3878d084495c5d608b`. Export `PYTHONDONTWRITEBYTECODE=1` and set `INFRATHON_SERVING_ROOT` to
+      2. Clone Infrathon at commit `0af79ed5e08f7fc7a55b416dfbad9f41bed8ce5e`. Export `PYTHONDONTWRITEBYTECODE=1` and set `INFRATHON_SERVING_ROOT` to
          the absolute path of `tasks/latest/concurrent-agent-serving-optimizer-qwen36-swe192-v24` in it.
-      3. There, follow steps 2 to 5 of [Running](https://github.com/InfrathonX/Infrathon/tree/d5594fa2b261592c3fa5ce3878d084495c5d608b/tasks/latest/concurrent-agent-serving-optimizer-qwen36-swe192-v24#running) with the
+      3. There, follow steps 2 to 5 of [Running](https://github.com/InfrathonX/Infrathon/tree/0af79ed5e08f7fc7a55b416dfbad9f41bed8ce5e/tasks/latest/concurrent-agent-serving-optimizer-qwen36-swe192-v24#running) with the
          same `INFRATHON_ASSETS_ROOT`: corpus, images, vLLM and the two baselines. Create the lock directory of step 5
          with mode 0700. Every new start of vLLM needs new baselines.
       4. Export `KVBENCH_CORPUS_ROOT`, `KVBENCH_HIDDEN_BASELINE_PATH`, `KVBENCH_PUBLIC_BASELINE_PATH`,
@@ -107,14 +107,6 @@ tasks:
       minutes: 107
     image_disk: 25
     notes:
-    - |-
-      The wizard rebuilds the held-out items from public datasets. Create a Python environment for this first; it is needed once:
-
-      ```bash
-      uv venv --python 3.11 "$HOME/.cache/infrathon/kv-py"
-      export INFRATHON_KV_PYTHON="$HOME/.cache/infrathon/kv-py/bin/python"
-      uv pip install --python "$INFRATHON_KV_PYTHON" pyarrow==25.0.1
-      ```
     - The cooldown between submissions is 30 minutes, and one evaluation takes about an hour.
   kvzip-kv-scoring:
     description: Write a query-agnostic KV-cache scorer for frozen Qwen3-8B, scored by accuracy relative to the
@@ -126,17 +118,6 @@ tasks:
       minutes: 69
     image_disk: 25
     notes:
-    - |-
-      The wizard rebuilds the held-out items from public datasets. Create a Python environment for this first; it is needed once:
-
-      ```bash
-      uv venv --python 3.11 "$HOME/.cache/infrathon/kv-py"
-      export INFRATHON_KV_PYTHON="$HOME/.cache/infrathon/kv-py/bin/python"
-      uv pip install --python "$INFRATHON_KV_PYTHON" \
-        pyarrow==25.0.1 transformers==4.57.1 tokenizers==0.22.2 jinja2
-      uv pip install --python "$INFRATHON_KV_PYTHON" torch==2.8.0 \
-        --index-url https://download.pytorch.org/whl/cpu
-      ```
     - The seven Judge GPUs must be identical and have at least 79 GiB of memory each.
   llada-h100:
     description: Optimize LLaDA-8B-Instruct's masked-diffusion decoding on one GPU, scored in useful tokens/s

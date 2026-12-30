@@ -34,7 +34,7 @@ from .ports.layout import ORGANIZATION, compose, dockerfiles, put_json, toml, wr
 from .ports.solutions import install_solution
 from .shared import EXTRAS, HERE, install
 
-RELEASE = "d5594fa2b261592c3fa5ce3878d084495c5d608b"
+RELEASE = "0af79ed5e08f7fc7a55b416dfbad9f41bed8ce5e"
 HW = "h100-94gb-400w"
 MILES_GPU_PROFILE = "778492282e7c6f325263861befb465b74dc024dba0b44405d8da7a950646252d"
 # Judge settings beyond the common ones (metadata.build_spec) and the tasks they belong to.
@@ -86,7 +86,7 @@ def protected(src, dst):
 
 
 def prepare_helpers(src, dst, alias):
-    """Only public host-side materializers and their direct runtime imports."""
+    """Only public host-side scripts and their direct runtime imports."""
     tests = dst / "tests"
     if alias == "minference-v3":
         for name in ("scripts/bootstrap/bootstrap.py", "scripts/external_assets_on_demand_v3.py",
@@ -127,17 +127,6 @@ def prepare_helpers(src, dst, alias):
         contract.update(source="formal-runner-environment", agent_timeout_seconds=86400,
                         submission_cooldown_seconds=300)
         put_json(env / "RUN_BUDGET.json", contract)
-    if alias.startswith(("kvpress-", "kvzip-")):
-        files = ["scripts/prepare_items.py"]
-        if alias == "kvzip-kv-scoring":
-            files.extend(("runtime/kv_scoring_runtime.py", "scripts/prepare_oracle_assets.py",
-                          "scripts/prepare_released_weights_fingerprint.py", "images/judge/released_weights_gate.py"))
-        else:
-            files.append("runtime/kv_eviction_runtime.py")
-        for name in files:
-            path = tests / "materialize" / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src / name, path)
     if alias == "quant-videogen":
         # Reuse the original Python plan verbatim, with the same task limits
         # and pinned release the upstream six-device launcher consumes.
