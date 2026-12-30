@@ -1,0 +1,24 @@
+diff --git a/miles/backends/fsdp_utils/actor.py b/miles/backends/fsdp_utils/actor.py
+--- a/miles/backends/fsdp_utils/actor.py
++++ b/miles/backends/fsdp_utils/actor.py
+@@ -265,6 +265,9 @@
+         print_memory("before offload DiT")
+ 
++        # Offload happens between rollouts. The next step resets gradients
++        # before backward, so avoid copying the completed step's gradients.
++        self.optimizer.zero_grad(set_to_none=True)
+         self.model.cpu()
+         move_torch_optimizer(self.optimizer, "cpu")
+         clear_memory()
+         dist.barrier(group=get_gloo_group())
+@@ -595,7 +598,9 @@
+             state = optimizer.state[param]
+             for key, value in state.items():
+                 if isinstance(value, torch.Tensor):
+-                    state[key] = value.to(device, non_blocking=True)
++                    # A blocking D2H transfer uses pageable memory. The pinned
++                    # allocator otherwise retains a rounded-up block per tensor.
++                    state[key] = value.to(device, non_blocking=device != "cpu")
+ 
+     torch.cuda.synchronize()
+ 

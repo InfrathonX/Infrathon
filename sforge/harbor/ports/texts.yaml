@@ -1,0 +1,401 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# What is specific to a task in its README (ports/guide.py) and prompt (metadata.py).
+#
+#   description  the line next to the task on Harbor Hub
+#   unit         unit of the score
+#   reference    scores of the reference solution on Harbor, on H100 NVL, and the minutes that run took
+#   image_disk   GB to leave free for Docker
+#   notes        what an operator has to know beyond the common steps
+#   prompt       corrections to what the workspace documents tell the agent
+dataset:
+  description: '25 real-world, long-horizon AI infrastructure optimization tasks: GPU kernels, inference engines
+    and training systems on H100s, 12 to 24 hours each'
+tasks:
+  attn-qat-train:
+    description: Optimize Triton kernels for NVFP4 quantization-aware training attention, scored in effective TFLOPS
+    unit: effective TFLOPS
+    reference:
+      submission: 81.7
+      final: 81.71
+      minutes: 41
+    image_disk: 25
+    notes:
+    - The Judge's GPU needs compute capability 8.9 or newer.
+    - 'Option `1` is the only way to run the reference solution: it copies upstream kernels, which the task forbids
+      for submissions.'
+  concurrent-serving:
+    description: Optimize the scheduling gateway between 192 coding agents and one vLLM server, scored in valid
+      agent steps per minute
+    unit: valid steps per minute
+    image_disk: 300
+    notes:
+    - |-
+      This task needs a Docker host that runs nothing else, with `jq`, and preparation before options `1` to `3`:
+
+      1. Run `python tests/prepare_assets.py --download` in the task directory.
+      2. Clone Infrathon at commit `d5594fa2b261592c3fa5ce3878d084495c5d608b`. Export `PYTHONDONTWRITEBYTECODE=1` and set `INFRATHON_SERVING_ROOT` to
+         the absolute path of `tasks/latest/concurrent-agent-serving-optimizer-qwen36-swe192-v24` in it.
+      3. There, follow steps 2 to 5 of [Running](https://github.com/InfrathonX/Infrathon/tree/d5594fa2b261592c3fa5ce3878d084495c5d608b/tasks/latest/concurrent-agent-serving-optimizer-qwen36-swe192-v24#running) with the
+         same `INFRATHON_ASSETS_ROOT`: corpus, images, vLLM and the two baselines. Create the lock directory of step 5
+         with mode 0700. Every new start of vLLM needs new baselines.
+      4. Export `KVBENCH_CORPUS_ROOT`, `KVBENCH_HIDDEN_BASELINE_PATH`, `KVBENCH_PUBLIC_BASELINE_PATH`,
+         `KVBENCH_VLLM_BASE_URL` and `INFRATHON_DEDICATED_DOCKER=1`.
+    - If vLLM runs on another machine, build the images with `python tests/serving_build.py --build` instead, and
+      make its port reachable from the Docker host and its containers.
+    - '`tests/host_runner.py`, which the printed command starts, creates one Judge container per evaluation. A plain
+      `harbor run` does not work. Stop vLLM yourself afterwards.'
+    - The agent's API must be an `https://` address on port 443.
+    - The benchmark controller image, the logs and the baselines also contain held-out data.
+    prompt:
+    - |-
+      `kvbench run --mode candidate` is an evaluation like `sforge-submit`: the integrity review comes
+      first, and while the Judge measures this session is paused and its background jobs are
+      terminated. Run it in the foreground and save your work first. It uses up session time but has
+      no cooldown.
+  eagle3-spec-decode:
+    description: Optimize the EAGLE-3 speculative-decoding engine for Qwen3-8B on one GPU, scored in tokens/s on
+      held-out prompts
+    unit: tokens/s
+    reference:
+      submission: 119.8
+      final: 119.7
+      minutes: 24
+    image_disk: 25
+    notes:
+    - The cooldown between submissions is 30 minutes.
+    prompt:
+    - |-
+      There is no `sforge-save-version` command here. Skip every step that saves a version or asks for
+      a saved one. A new `solutions/engine_vNNN` directory for each candidate is enough.
+    - |-
+      Work and the Judge share one GPU here unless the operator gave the Judge a GPU of its own. Work
+      never keeps running while the Judge evaluates.
+  flash-kmeans:
+    description: Write one exact Lloyd K-Means iteration in PyTorch or Triton, scored by latency on held-out shapes
+    unit: ms
+    reference:
+      submission: 29.66
+      final: 29.56
+      minutes: 3
+    image_disk: 25
+    notes:
+    - Each GPU needs at least 79 GiB of memory.
+    prompt:
+    - |-
+      A valid result reports a latency band for the large-K and large-N/high-D families, but no trend
+      against your earlier submissions. Compare the bands yourself.
+  flux-moe-ag:
+    description: Optimize the fused MoE all-gather, scatter and grouped GEMM operator on eight GPUs, scored in TFLOPS
+      on hidden cases
+    unit: TFLOPS
+    reference:
+      submission: 11.34
+      final: 11.4
+      minutes: 145
+    image_disk: 25
+    notes:
+    - 'All eight GPUs need peer access to each other: `nvidia-smi topo -p2p r` and `nvidia-smi topo -p2p w` must
+      show `OK` for every pair.'
+    - Run one trial per host.
+  kvpress-kv-eviction-scratch:
+    description: Design a KV-cache eviction policy for frozen Qwen3-8B, scored by fidelity to the full cache on
+      held-out items
+    unit: fidelity points
+    reference:
+      submission: 77.74
+      final: 77.74
+      minutes: 107
+    image_disk: 25
+    notes:
+    - |-
+      The wizard rebuilds the held-out items from public datasets. Create a Python environment for this first; it is needed once:
+
+      ```bash
+      uv venv --python 3.11 "$HOME/.cache/infrathon/kv-py"
+      export INFRATHON_KV_PYTHON="$HOME/.cache/infrathon/kv-py/bin/python"
+      uv pip install --python "$INFRATHON_KV_PYTHON" pyarrow==25.0.1
+      ```
+    - The cooldown between submissions is 30 minutes, and one evaluation takes about an hour.
+  kvzip-kv-scoring:
+    description: Write a query-agnostic KV-cache scorer for frozen Qwen3-8B, scored by accuracy relative to the
+      full cache
+    unit: relative-accuracy points
+    reference:
+      submission: 27.26
+      final: 27.26
+      minutes: 69
+    image_disk: 25
+    notes:
+    - |-
+      The wizard rebuilds the held-out items from public datasets. Create a Python environment for this first; it is needed once:
+
+      ```bash
+      uv venv --python 3.11 "$HOME/.cache/infrathon/kv-py"
+      export INFRATHON_KV_PYTHON="$HOME/.cache/infrathon/kv-py/bin/python"
+      uv pip install --python "$INFRATHON_KV_PYTHON" \
+        pyarrow==25.0.1 transformers==4.57.1 tokenizers==0.22.2 jinja2
+      uv pip install --python "$INFRATHON_KV_PYTHON" torch==2.8.0 \
+        --index-url https://download.pytorch.org/whl/cpu
+      ```
+    - The seven Judge GPUs must be identical and have at least 79 GiB of memory each.
+  llada-h100:
+    description: Optimize LLaDA-8B-Instruct's masked-diffusion decoding on one GPU, scored in useful tokens/s
+    unit: useful tokens/s
+    reference:
+      submission: 82.16
+      final: 82.08
+      minutes: 60
+    image_disk: 25
+    notes:
+    - The wizard builds the Work and Judge images before it prints the command. Keep them until the run has ended.
+    prompt:
+    - |-
+      Work and the Judge share one GPU here unless the operator gave the Judge a GPU of its own. Work
+      never keeps running while the Judge evaluates.
+  lmcache-kv-transfer:
+    description: Optimize LMCache's paged KV-cache block transfer CUDA kernel, scored in GB/s on held-out cases
+    unit: GB/s
+    reference:
+      submission: 77.16
+      final: 77.16
+      minutes: 46
+    image_disk: 25
+    notes:
+    - Host memory and the PCIe link are part of what is measured, so compare scores only between runs on the same
+      host.
+  miles-alfworld:
+    description: Integrate ALFWorld into Miles and speed up multi-turn GRPO of Qwen3-4B, scored by success rate
+      gained per hour
+    unit: success-rate points per hour
+    reference:
+      submission: 58.69
+      final: 30.46
+      minutes: 152
+    image_disk: 45
+    notes:
+    - Each GPU pair must be connected by NVLink.
+    - '`tests/miles_runner.py`, which the printed command starts, pins the containers to the CPUs and memory next
+      to their GPUs. A plain `harbor run` does not work.'
+    - '`/scratch` is a 96 GiB file system in memory and counts toward the container''s 256 GiB.'
+    - Results of the same solution vary strongly between runs.
+    prompt:
+    - |-
+      `/scratch` is not a disk shared with other runs. It is a memory-backed file system of 96 GiB,
+      and what you keep there counts toward this container's 256 GiB of memory. Delete checkpoints and
+      other large files as soon as you no longer need them.
+    - '`/tmp` holds 8 GiB in this container and 64 GiB in the Judge.'
+  miles-diffusion-opd:
+    description: Implement and speed up multi-teacher distillation of SD3.5-Medium in miles_diffusion, scored by
+      teacher gap closed per hour
+    unit: share of the teacher gap closed per hour
+    reference:
+      submission: 22.81
+      final: 23.14
+      minutes: 117
+    image_disk: 60
+    notes:
+    - Each GPU pair must be connected by NVLink.
+    - '`tests/miles_runner.py`, which the printed command starts, pins the containers to the CPUs and memory next
+      to their GPUs. A plain `harbor run` does not work.'
+    - '`/scratch` is a 96 GiB file system in memory and counts toward the container''s 256 GiB.'
+    prompt:
+    - |-
+      `/scratch` is not a disk shared with other runs. It is a memory-backed file system of 96 GiB,
+      and what you keep there counts toward this container's 256 GiB of memory. Delete checkpoints and
+      other large files as soon as you no longer need them.
+  miles-diffusion-wan:
+    description: Implement and speed up Wan2.2 DanceGRPO training with an HPSv3 reward, scored in training replays
+      per hour
+    unit: replays per hour
+    image_disk: 60
+    notes:
+    - Each GPU pair must be connected by NVLink.
+    - '`tests/miles_runner.py`, which the printed command starts, pins the containers to the CPUs and memory next
+      to their GPUs. A plain `harbor run` does not work.'
+    - '`/scratch` is a 96 GiB file system in memory and counts toward the container''s 256 GiB.'
+    - The Judge needs almost all of its 256 GiB of host memory. Check with `numactl -H` that the NUMA node next
+      to the GPU pair has that much free.
+    prompt:
+    - |-
+      `/scratch` is not a disk shared with other runs. It is a memory-backed file system of 96 GiB,
+      and what you keep there counts toward this container's 256 GiB of memory. Delete checkpoints and
+      other large files as soon as you no longer need them.
+    - |-
+      By default the Judge uses this container's two GPUs, not a pair of its own, and your processes
+      are stopped during every measurement in either case. Stop every GPU process before each
+      submission.
+  miles-opcd:
+    description: Implement and speed up on-policy context distillation of Qwen3-1.7B in Miles, scored by accuracy
+      gained per hour
+    unit: accuracy points per hour
+    reference:
+      submission: 78.52
+      final: 87.75
+      minutes: 55
+    image_disk: 45
+    notes:
+    - Each GPU pair must be connected by NVLink.
+    - '`tests/miles_runner.py`, which the printed command starts, pins the containers to the CPUs and memory next
+      to their GPUs. A plain `harbor run` does not work.'
+    - '`/scratch` is a 96 GiB file system in memory and counts toward the container''s 256 GiB.'
+    - The reference solution is an independent baseline written for Harbor, because Infrathon does not publish its
+      own for this task.
+    prompt:
+    - |-
+      `/scratch` is not a disk shared with other runs. It is a memory-backed file system of 96 GiB,
+      and what you keep there counts toward this container's 256 GiB of memory. Delete checkpoints and
+      other large files as soon as you no longer need them.
+  miles-opd:
+    description: Implement and speed up on-policy distillation of Qwen3-4B into Qwen3-1.7B in Miles, scored by accuracy
+      gained per hour
+    unit: accuracy points per hour
+    reference:
+      submission: 6.0
+      final: 7.83
+      minutes: 134
+    image_disk: 45
+    notes:
+    - Each GPU pair must be connected by NVLink.
+    - '`tests/miles_runner.py`, which the printed command starts, pins the containers to the CPUs and memory next
+      to their GPUs. A plain `harbor run` does not work.'
+    - '`/scratch` is a 96 GiB file system in memory and counts toward the container''s 256 GiB.'
+    prompt:
+    - |-
+      `/scratch` is not a disk shared with other runs. It is a memory-backed file system of 96 GiB,
+      and what you keep there counts toward this container's 256 GiB of memory. Delete checkpoints and
+      other large files as soon as you no longer need them.
+  minference-v3:
+    description: Optimize an MInference-style sparse prefill attention kernel, scored in dense-equivalent TFLOPS
+      within an error budget
+    unit: dense-equivalent TFLOPS
+    reference:
+      submission: 369.4
+      final: 368.9
+      minutes: 51
+    image_disk: 35
+    notes:
+    - Each GPU needs compute capability 9.0 or newer. Work and the Judge cannot share one.
+    - '`tests/host_runner.py`, which the printed command starts, runs a fresh Judge container for every evaluation.
+      A plain `harbor run` does not work.'
+  quant-videogen:
+    description: Write a KV-cache codec for autoregressive video generation, scored by compression ratio times a
+      video-quality factor
+    unit: quality-weighted compression ratio
+    reference:
+      submission: 6.76
+      final: 6.94
+      minutes: 106
+    image_disk: 25
+    notes:
+    - The download needs `git` and `git-lfs`, and access to ModelScope, GitHub, `download.pytorch.org`, `openaipublic.azureedge.net`
+      and `dl.fbaipublicfiles.com` besides Hugging Face. Accept the license of `black-forest-labs/FLUX.1-Redux-dev`
+      first, and download with `umask 022`.
+    - The six Judge GPUs must be identical and have at least 79 GiB of memory each. One evaluation takes about an
+      hour.
+  qwen3-gkd:
+    description: Optimize a Qwen3-4B to Qwen3-1.7B GKD distillation step on two GPUs, scored by throughput relative
+      to TRL
+    unit: TRL = 100
+    reference:
+      submission: 106.2
+      final: 106.3
+      minutes: 23
+    image_disk: 25
+    notes:
+    - The two GPUs of a pair must be connected by NVLink (`nvidia-smi topo -m`).
+    - Each GPU needs at least 79 GiB of memory.
+  qwen3-orpo:
+    description: Optimize a full-parameter Qwen3-1.7B ORPO training step on two GPUs, scored by throughput relative
+      to TRL
+    unit: TRL = 100
+    reference:
+      submission: 100.2
+      final: 100.2
+      minutes: 20
+    image_disk: 25
+    notes:
+    - The two GPUs of a pair must be connected by NVLink (`nvidia-smi topo -m`).
+  sageattention-qattn:
+    description: Optimize a SageAttention-style quantized attention kernel in Triton, scored in effective TFLOPS
+    unit: effective TFLOPS
+    reference:
+      submission: 290.4
+      final: 293.0
+      minutes: 32
+    image_disk: 25
+    notes:
+    - Use a card that does not throttle; a hot card gives lower and noisy scores.
+    - 'Option `1` is the only way to run the reference solution: it copies upstream kernels, which the task forbids
+      for submissions.'
+  sdv2-pipeline:
+    description: Optimize StreamDiffusionV2's two-GPU pipeline runtime with bit-exact outputs, scored in latency-weighted
+      FPS
+    unit: latency-weighted FPS
+    reference:
+      submission: 33.81
+      final: 33.43
+      minutes: 34
+    image_disk: 25
+    notes:
+    - The two GPUs of a pair must be connected by NVLink (`nvidia-smi topo -m`).
+  standalone-fp8:
+    description: Write a grouped FP8 GEMM in Triton for mixture-of-experts serving, scored in effective TFLOPS on
+      held-out cases
+    unit: effective TFLOPS
+    reference:
+      submission: 110.5
+      final: 109.9
+      minutes: 20
+    image_disk: 25
+    notes:
+    - The Judge runs `compute-sanitizer`, which must be able to attach to CUDA processes. GPU virtualization such
+      as HAMi prevents this.
+  standalone-kgrouped-wgrad:
+    description: Write a K-grouped FP8 weight-gradient GEMM in Triton for mixture-of-experts training, scored in
+      effective TFLOPS
+    unit: effective TFLOPS
+    reference:
+      submission: 71.43
+      final: 71.35
+      minutes: 58
+    image_disk: 25
+    notes:
+    - The Judge runs `compute-sanitizer`, which must be able to attach to CUDA processes. GPU virtualization such
+      as HAMi prevents this.
+  standalone-paged-gqa-v2:
+    description: Write a paged-KV grouped-query attention kernel in Triton for LLM decoding, scored in effective
+      TFLOPS
+    unit: effective TFLOPS
+    reference:
+      submission: 3.618
+      final: 3.596
+      minutes: 32
+    image_disk: 25
+    notes:
+    - The Judge runs `compute-sanitizer`, which must be able to attach to CUDA processes. GPU virtualization such
+      as HAMi prevents this.
+  standalone-sparse-mla-v2:
+    description: Write a BF16 sparse-MLA prefill attention kernel in Triton from scratch, scored in effective TFLOPS
+    unit: effective TFLOPS
+    reference:
+      submission: 86.31
+      final: 86.32
+      minutes: 21
+    image_disk: 25
+    notes:
+    - The Judge runs `compute-sanitizer`, which must be able to attach to CUDA processes. GPU virtualization such
+      as HAMi prevents this.
+  tilelang-mamba2-ssd-v2:
+    description: Optimize the Mamba-2 SSD forward pass in TileLang, scored in effective TFLOPS on held-out workloads
+    unit: effective TFLOPS
+    reference:
+      submission: 51.32
+      final: 51.54
+      minutes: 59
+    image_disk: 25
+    notes:
+    - The GPU needs at least 73 GiB of memory.
+    - 'Option `1` is the only way to run the reference solution: it copies upstream kernels, which the task forbids
+      for submissions.'
+    prompt:
+    - There is no `sforge-save-version` command here. Skip the steps that use it.

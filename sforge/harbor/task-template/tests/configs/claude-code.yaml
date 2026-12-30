@@ -1,0 +1,29 @@
+# Harbor job for Claude Code in the Work container. python tests/setup_run.py fills in
+# the model, endpoint and reviewer and prints the complete command to start.
+schema_version: 2
+jobs_dir: jobs
+n_concurrent_trials: 1
+tasks:
+  - path: .
+agents:
+  - name: claude-code
+    model_name: anthropic/claude-fable-5-2
+    kwargs:
+      version: "2.1.341"
+      # As in SForge: maximum effort and one agent, no sub-agents.
+      reasoning_effort: max
+      disallowed_tools: "Agent,Task"
+      config:
+        includeGitInstructions: false
+        # SForge keeps the agent working for the whole budget with the same Stop hook.
+        hooks:
+          Stop:
+            - hooks:
+                - type: command
+                  command: >-
+                    echo '{"decision":"block","reason":"Do not stop. Continue working on the implementation."}'
+environment:
+  type: docker
+  # environment.env would also put review settings in Work.
+  extra_docker_compose:
+    - tests/configs/llm-judge.yaml

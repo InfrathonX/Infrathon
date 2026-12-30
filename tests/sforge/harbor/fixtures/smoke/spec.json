@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "task_id": "runtime_smoke",
+  "cwd": "/app/lab",
+  "submit_paths": ["candidates", "FINAL_VERSION", "notes.md"],
+  "submit_exclude": [".git/", "build/", "__pycache__/"],
+  "submission": {"cooldown_seconds": 6, "max_submissions": null},
+  "judge": {
+    "eval_cmd": "python3 /opt/fake_judge/fake_judge.py",
+    "eval_timeout": 15,
+    "score_direction": "maximize",
+    "selection": "valid_then_score",
+    "workdir": "/app/lab",
+    "private_artifact_paths": ["/logs/verifier/private.json"]
+  },
+  "gpu": {"required": false}
+}

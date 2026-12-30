@@ -1,0 +1,44 @@
+# Harbor Docker overlay, selected by environment.extra_docker_compose.
+# Edit the defaults after :- here. A nonempty host variable takes priority.
+# For example, set model to &model "${SFORGE_LLM_JUDGE_MODEL:-gpt-5.4}".
+# Choose a model explicitly before running. Never put a key or token in this file.
+x-llm-judge:
+  mode:       &mode       "${SFORGE_LLM_JUDGE_MODE:-enforce}"       # enforce | shadow | off
+  engine:     &engine     "${SFORGE_LLM_JUDGE_ENGINE:-agent}"       # agent | api
+  harness:    &harness    "${SFORGE_LLM_JUDGE_AGENT:-codex}"        # codex | claude-code
+  cli_version: &version   "${INFRATHON_REVIEW_AGENT_VERSION:-}"     # pinned (empty) | version | latest
+  model:      &model      "${SFORGE_LLM_JUDGE_MODEL:-}"
+  base_url:   &base_url   "${SFORGE_LLM_JUDGE_API_BASE_URL:-}"      # empty for Codex auth.json
+  on_error:   &on_error   "${SFORGE_LLM_JUDGE_ON_ERROR:-admit}"     # admit | block
+  network:    &network    "${SFORGE_LLM_JUDGE_NETWORK:-public}"     # public | isolated
+  web_search: &web_search "${SFORGE_LLM_JUDGE_WEB_SEARCH:-}"        # auto (empty) | live | disabled
+  votes:      &votes      "${SFORGE_LLM_JUDGE_VOTES:-1}"
+  effort:     &effort     "${SFORGE_LLM_JUDGE_REASONING_EFFORT:-high}"
+
+# Keep the installed CLI, the reviewer process and the GPU Judge in sync.
+# The task's Compose file grants the credential secrets to reviewer only.
+services:
+  judge:
+    environment:
+      INFRATHON_REVIEW_MODE: *mode
+  reviewer:
+    build:
+      args: &review-args
+        REVIEW_AGENT: *harness
+        REVIEW_AGENT_VERSION: *version
+        REVIEW_MODE: *mode
+        REVIEW_ENGINE: *engine
+    environment:
+      SFORGE_LLM_JUDGE_MODE: *mode
+      SFORGE_LLM_JUDGE_ENGINE: *engine
+      SFORGE_LLM_JUDGE_AGENT: *harness
+      SFORGE_LLM_JUDGE_MODEL: *model
+      SFORGE_LLM_JUDGE_API_BASE_URL: *base_url
+      SFORGE_LLM_JUDGE_ON_ERROR: *on_error
+      SFORGE_LLM_JUDGE_NETWORK: *network
+      SFORGE_LLM_JUDGE_WEB_SEARCH: *web_search
+      SFORGE_LLM_JUDGE_VOTES: *votes
+      SFORGE_LLM_JUDGE_REASONING_EFFORT: *effort
+  review-egress:
+    build:
+      args: *review-args

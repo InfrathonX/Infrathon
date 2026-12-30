@@ -1,0 +1,29 @@
+# Harbor job for Codex in the Work container. python tests/setup_run.py fills in
+# the model, endpoint and reviewer and prints the complete command to start.
+schema_version: 2
+jobs_dir: jobs
+n_concurrent_trials: 1
+tasks:
+  - path: .
+agents:
+  - name: codex
+    model_name: openai/gpt-6.2-sol
+    kwargs:
+      version: "0.177.4"
+      reasoning_effort: max
+      web_search: live
+      # The isolated Work image starts with the vetted hook below.
+      dangerously_bypass_hook_trust: true
+      config:
+        agents:
+          enabled: false
+        hooks:
+          Stop:
+            - hooks:
+                - type: command
+                  command: >-
+                    printf '%s\n' '{"decision":"block","reason":"Do not stop. Continue working on the implementation."}'
+environment:
+  type: docker
+  extra_docker_compose:
+    - tests/configs/llm-judge.yaml

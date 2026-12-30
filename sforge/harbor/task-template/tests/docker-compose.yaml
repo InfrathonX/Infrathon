@@ -1,0 +1,33 @@
+# Base of every task's verifier environment (the final evaluation). Harbor
+# builds `main` from tests/Dockerfile. ports/layout.py adds the same Judge
+# GPUs, mounts and limits as for the sidecar.
+# Per-container limits, independent of the Harbor CPU/RAM settings.
+x-bounds: &bounds
+  logging:
+    driver: local
+    options: {max-size: "8m", max-file: "2"}
+  ulimits:
+    core: 0
+    fsize: 1073741824
+
+services:
+  main:
+    pids_limit: 2048
+    <<: *bounds
+    tmpfs:
+      - /tmp:exec,nosuid,nodev,size=8g,mode=1777
+      - /var/tmp:exec,nosuid,nodev,size=1g,mode=1777
+    build:
+      args:
+        INFRATHON_JUDGE_PUBLIC_IMAGE: "${INFRATHON_JUDGE_PUBLIC_IMAGE:-judge-public}"
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      INFRATHON_GPU_IDLE_CHECK: "${INFRATHON_GPU_IDLE_CHECK:-enforce}"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${INFRATHON_JUDGE_GPU:-0}"]
+              capabilities: [gpu]

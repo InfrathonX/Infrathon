@@ -57,6 +57,12 @@ for correctness and fidelity on held-out workloads and scores its performance; b
 integrity review rejects submissions that break the task's rules. A run's result is the best valid
 score it reaches within its budget.
 
+## News
+
+- **[2026/12]** 🔥 **NEW: Infrathon is on [Harbor](https://github.com/harbor-framework/harbor).** All 25 tasks are on
+  [Harbor Hub](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon) and run without cloning this
+  repository. See [Running on Harbor](#running-on-harbor).
+
 ## What agents do with 24 hours
 
 <p align="center"><img src="docs/assets/discovery.svg" width="100%" alt="Quant-VideoGen KV codec, 24 hours: Claude Opus 5.5's first five submissions are invalid; it then passes the human codec's score with 4-bit quantization, PCA and entropy coding, quantization-step tuning, trellis quantization, and metadata compression with per-head quantization, ending at a score of 28.45 against the human codec's 6.82. The other five agents end between 5.82 and 11.34."></p>
@@ -86,33 +92,33 @@ counts below; [launch/README.md](launch/README.md) lists every default and the f
 <summary><b>All 25 tasks: directories, launchers, budgets and GPUs</b></summary>
 <br>
 
-| Task | Launcher | Level | Budget | GPUs per run (Work + Judge) |
-|---|---|---|---|---|
-| [`attn-qat-nvfp4-training-attention-h100-v1-seed`](tasks/latest/attn-qat-nvfp4-training-attention-h100-v1-seed) | [`launch/attn-qat-train/`](launch/attn-qat-train) | training operator | 12 h | 1 + 1 |
-| [`standalone-k-grouped-fp8-wgrad-h100-v2-scratch`](tasks/latest/standalone-k-grouped-fp8-wgrad-h100-v2-scratch) | [`launch/standalone-kgrouped-wgrad/`](launch/standalone-kgrouped-wgrad) | training operator | 12 h | 1 + 1 |
-| [`standalone-dynamic-grouped-fp8-h100-v3-scratch`](tasks/latest/standalone-dynamic-grouped-fp8-h100-v3-scratch) | [`launch/standalone-fp8/`](launch/standalone-fp8) | inference operator | 12 h | 1 + 1 |
-| [`standalone-sparse-mla-prefill-h100-v2-scratch`](tasks/latest/standalone-sparse-mla-prefill-h100-v2-scratch) | [`launch/standalone-sparse-mla-v2/`](launch/standalone-sparse-mla-v2) | inference operator | 12 h | 1 + 1 |
-| [`standalone-paged-gqa-decode-bf16-h100-v2-scratch`](tasks/latest/standalone-paged-gqa-decode-bf16-h100-v2-scratch) | [`launch/standalone-paged-gqa-v2/`](launch/standalone-paged-gqa-v2) | inference operator | 12 h | 1 + 1 |
-| [`sageattention-quantized-attention-bf16-h100-v2-seed`](tasks/latest/sageattention-quantized-attention-bf16-h100-v2-seed) | [`launch/sageattention-qattn/`](launch/sageattention-qattn) | inference operator | 12 h | 1 + 1 |
-| [`lmcache-paged-kv-block-transfer-h100-v1-seed`](tasks/latest/lmcache-paged-kv-block-transfer-h100-v1-seed) | [`launch/lmcache-kv-transfer/`](launch/lmcache-kv-transfer) | inference operator | 12 h | 1 + 1 |
-| [`flash-kmeans-paper-h100-v7-scratch`](tasks/latest/flash-kmeans-paper-h100-v7-scratch) | [`launch/flash-kmeans/`](launch/flash-kmeans) | inference operator | 12 h | 1 + 1 |
-| [`tilelang-mamba2-ssd-forward-h100-v2-seed`](tasks/latest/tilelang-mamba2-ssd-forward-h100-v2-seed) | [`launch/tilelang-mamba2-ssd-v2/`](launch/tilelang-mamba2-ssd-v2) | inference operator | 12 h | 1 + 1 |
-| [`minference-sparse-prefill-h100-v3-seed`](tasks/latest/minference-sparse-prefill-h100-v3-seed) | [`launch/minference-v3/`](launch/minference-v3) | inference operator | 12 h | 1 + 1 |
-| [`eagle3-spec-decode-engine-qwen3-8b-h100-v1-seed`](tasks/latest/eagle3-spec-decode-engine-qwen3-8b-h100-v1-seed) | [`launch/eagle3-spec-decode/`](launch/eagle3-spec-decode) | inference system | 24 h | 1 + 1 |
-| [`llada-h100-decoder-optimization-v2-vanilla-seed`](tasks/latest/llada-h100-decoder-optimization-v2-vanilla-seed) | [`launch/llada-h100/`](launch/llada-h100) | inference system | 24 h | 1 + 1 |
-| [`qwen3-1p7b-orpo-training-optimizer-dual-h100-v4-cross-matrix-seed`](tasks/latest/qwen3-1p7b-orpo-training-optimizer-dual-h100-v4-cross-matrix-seed) | [`launch/qwen3-orpo/`](launch/qwen3-orpo) | training module | 24 h | 2 + 2 |
-| [`qwen3-4b-to-1p7b-gkd-distillation-optimizer-dual-h100-v1-official-trl-seed`](tasks/latest/qwen3-4b-to-1p7b-gkd-distillation-optimizer-dual-h100-v1-official-trl-seed) | [`launch/qwen3-gkd/`](launch/qwen3-gkd) | training module | 24 h | 2 + 2 |
-| [`miles-qwen3-opcd-2xh100-v3-seed`](tasks/latest/miles-qwen3-opcd-2xh100-v3-seed) | [`launch/miles-opcd/`](launch/miles-opcd) | training system | 24 h | 2 + 2 |
-| [`miles-qwen3-opd-scratch-2xh100-v2-seed`](tasks/latest/miles-qwen3-opd-scratch-2xh100-v2-seed) | [`launch/miles-opd/`](launch/miles-opd) | training system | 24 h | 2 + 2 |
-| [`miles-qwen3-alfworld-agentic-rl-2xh100-v1-seed`](tasks/latest/miles-qwen3-alfworld-agentic-rl-2xh100-v1-seed) | [`launch/miles-alfworld/`](launch/miles-alfworld) | training system | 24 h | 2 + 2 |
-| [`miles-diffusion-sd35m-mopd-2xh100-v2-seed`](tasks/latest/miles-diffusion-sd35m-mopd-2xh100-v2-seed) | [`launch/miles-diffusion-opd/`](launch/miles-diffusion-opd) | training system | 24 h | 2 + 2 |
-| [`miles-diffusion-wan22-dancegrpo-2xh100-v2-seed`](tasks/latest/miles-diffusion-wan22-dancegrpo-2xh100-v2-seed) | [`launch/miles-diffusion-wan/`](launch/miles-diffusion-wan) | training system | 24 h | 2 + 2 |
-| [`streamdiffusionv2-dual-h100-pipeline-runtime-v2-seed`](tasks/latest/streamdiffusionv2-dual-h100-pipeline-runtime-v2-seed) | [`launch/sdv2-pipeline/`](launch/sdv2-pipeline) | inference system | 24 h | 2 + 2 |
-| [`flux-moe-ag-scatter-grouped-gemm-dual-h100-v1-seed`](tasks/latest/flux-moe-ag-scatter-grouped-gemm-dual-h100-v1-seed) | [`launch/flux-moe-ag/`](launch/flux-moe-ag) | training operator | 12 h | 8, shared by Work and the Judge |
-| [`concurrent-agent-serving-optimizer-qwen36-swe192-v24`](tasks/latest/concurrent-agent-serving-optimizer-qwen36-swe192-v24) | [`launch/concurrent-serving/`](launch/concurrent-serving) | inference system | 24 h | none (a 2-GPU vLLM backend on the host serves both) |
-| [`quant-videogen-cross-model-kv-codec-h100-v4-scratch`](tasks/latest/quant-videogen-cross-model-kv-codec-h100-v4-scratch) | [`launch/quant-videogen/`](launch/quant-videogen) | inference module | 24 h | 1 + 6 |
-| [`kvpress-kv-eviction-policy-qwen3-8b-h100-v2-scratch`](tasks/latest/kvpress-kv-eviction-policy-qwen3-8b-h100-v2-scratch) | [`launch/kvpress-kv-eviction-scratch/`](launch/kvpress-kv-eviction-scratch) | inference module | 24 h | 1 + 7 |
-| [`kvzip-query-agnostic-kv-scoring-qwen3-8b-h100-v2-scratch`](tasks/latest/kvzip-query-agnostic-kv-scoring-qwen3-8b-h100-v2-scratch) | [`launch/kvzip-kv-scoring/`](launch/kvzip-kv-scoring) | inference module | 24 h | 1 + 7 |
+| Task | Launcher | Level | Budget | Work GPUs | Judge GPUs |
+|---|---|---|---|---|---|
+| [`attn-qat-nvfp4-training-attention-h100-v1-seed`](tasks/latest/attn-qat-nvfp4-training-attention-h100-v1-seed) | [`launch/attn-qat-train/`](launch/attn-qat-train) | training operator | 12 h | 1 | 1 |
+| [`standalone-k-grouped-fp8-wgrad-h100-v2-scratch`](tasks/latest/standalone-k-grouped-fp8-wgrad-h100-v2-scratch) | [`launch/standalone-kgrouped-wgrad/`](launch/standalone-kgrouped-wgrad) | training operator | 12 h | 1 | 1 |
+| [`standalone-dynamic-grouped-fp8-h100-v3-scratch`](tasks/latest/standalone-dynamic-grouped-fp8-h100-v3-scratch) | [`launch/standalone-fp8/`](launch/standalone-fp8) | inference operator | 12 h | 1 | 1 |
+| [`standalone-sparse-mla-prefill-h100-v2-scratch`](tasks/latest/standalone-sparse-mla-prefill-h100-v2-scratch) | [`launch/standalone-sparse-mla-v2/`](launch/standalone-sparse-mla-v2) | inference operator | 12 h | 1 | 1 |
+| [`standalone-paged-gqa-decode-bf16-h100-v2-scratch`](tasks/latest/standalone-paged-gqa-decode-bf16-h100-v2-scratch) | [`launch/standalone-paged-gqa-v2/`](launch/standalone-paged-gqa-v2) | inference operator | 12 h | 1 | 1 |
+| [`sageattention-quantized-attention-bf16-h100-v2-seed`](tasks/latest/sageattention-quantized-attention-bf16-h100-v2-seed) | [`launch/sageattention-qattn/`](launch/sageattention-qattn) | inference operator | 12 h | 1 | 1 |
+| [`lmcache-paged-kv-block-transfer-h100-v1-seed`](tasks/latest/lmcache-paged-kv-block-transfer-h100-v1-seed) | [`launch/lmcache-kv-transfer/`](launch/lmcache-kv-transfer) | inference operator | 12 h | 1 | 1 |
+| [`flash-kmeans-paper-h100-v7-scratch`](tasks/latest/flash-kmeans-paper-h100-v7-scratch) | [`launch/flash-kmeans/`](launch/flash-kmeans) | inference operator | 12 h | 1 | 1 |
+| [`tilelang-mamba2-ssd-forward-h100-v2-seed`](tasks/latest/tilelang-mamba2-ssd-forward-h100-v2-seed) | [`launch/tilelang-mamba2-ssd-v2/`](launch/tilelang-mamba2-ssd-v2) | inference operator | 12 h | 1 | 1 |
+| [`minference-sparse-prefill-h100-v3-seed`](tasks/latest/minference-sparse-prefill-h100-v3-seed) | [`launch/minference-v3/`](launch/minference-v3) | inference operator | 12 h | 1 | 1 |
+| [`eagle3-spec-decode-engine-qwen3-8b-h100-v1-seed`](tasks/latest/eagle3-spec-decode-engine-qwen3-8b-h100-v1-seed) | [`launch/eagle3-spec-decode/`](launch/eagle3-spec-decode) | inference system | 24 h | 1 | 1 |
+| [`llada-h100-decoder-optimization-v2-vanilla-seed`](tasks/latest/llada-h100-decoder-optimization-v2-vanilla-seed) | [`launch/llada-h100/`](launch/llada-h100) | inference system | 24 h | 1 | 1 |
+| [`qwen3-1p7b-orpo-training-optimizer-dual-h100-v4-cross-matrix-seed`](tasks/latest/qwen3-1p7b-orpo-training-optimizer-dual-h100-v4-cross-matrix-seed) | [`launch/qwen3-orpo/`](launch/qwen3-orpo) | training module | 24 h | 2 | 2 |
+| [`qwen3-4b-to-1p7b-gkd-distillation-optimizer-dual-h100-v1-official-trl-seed`](tasks/latest/qwen3-4b-to-1p7b-gkd-distillation-optimizer-dual-h100-v1-official-trl-seed) | [`launch/qwen3-gkd/`](launch/qwen3-gkd) | training module | 24 h | 2 | 2 |
+| [`miles-qwen3-opcd-2xh100-v3-seed`](tasks/latest/miles-qwen3-opcd-2xh100-v3-seed) | [`launch/miles-opcd/`](launch/miles-opcd) | training system | 24 h | 2 | 2 |
+| [`miles-qwen3-opd-scratch-2xh100-v2-seed`](tasks/latest/miles-qwen3-opd-scratch-2xh100-v2-seed) | [`launch/miles-opd/`](launch/miles-opd) | training system | 24 h | 2 | 2 |
+| [`miles-qwen3-alfworld-agentic-rl-2xh100-v1-seed`](tasks/latest/miles-qwen3-alfworld-agentic-rl-2xh100-v1-seed) | [`launch/miles-alfworld/`](launch/miles-alfworld) | training system | 24 h | 2 | 2 |
+| [`miles-diffusion-sd35m-mopd-2xh100-v2-seed`](tasks/latest/miles-diffusion-sd35m-mopd-2xh100-v2-seed) | [`launch/miles-diffusion-opd/`](launch/miles-diffusion-opd) | training system | 24 h | 2 | 2 |
+| [`miles-diffusion-wan22-dancegrpo-2xh100-v2-seed`](tasks/latest/miles-diffusion-wan22-dancegrpo-2xh100-v2-seed) | [`launch/miles-diffusion-wan/`](launch/miles-diffusion-wan) | training system | 24 h | 2 | 2 |
+| [`streamdiffusionv2-dual-h100-pipeline-runtime-v2-seed`](tasks/latest/streamdiffusionv2-dual-h100-pipeline-runtime-v2-seed) | [`launch/sdv2-pipeline/`](launch/sdv2-pipeline) | inference system | 24 h | 2 | 2 |
+| [`flux-moe-ag-scatter-grouped-gemm-dual-h100-v1-seed`](tasks/latest/flux-moe-ag-scatter-grouped-gemm-dual-h100-v1-seed) | [`launch/flux-moe-ag/`](launch/flux-moe-ag) | training operator | 12 h | 8 | the same 8 |
+| [`concurrent-agent-serving-optimizer-qwen36-swe192-v24`](tasks/latest/concurrent-agent-serving-optimizer-qwen36-swe192-v24) | [`launch/concurrent-serving/`](launch/concurrent-serving) | inference system | 24 h | 0 | 2 (vLLM backend) |
+| [`quant-videogen-cross-model-kv-codec-h100-v4-scratch`](tasks/latest/quant-videogen-cross-model-kv-codec-h100-v4-scratch) | [`launch/quant-videogen/`](launch/quant-videogen) | inference module | 24 h | 1 | 6 |
+| [`kvpress-kv-eviction-policy-qwen3-8b-h100-v2-scratch`](tasks/latest/kvpress-kv-eviction-policy-qwen3-8b-h100-v2-scratch) | [`launch/kvpress-kv-eviction-scratch/`](launch/kvpress-kv-eviction-scratch) | inference module | 24 h | 1 | 7 |
+| [`kvzip-query-agnostic-kv-scoring-qwen3-8b-h100-v2-scratch`](tasks/latest/kvzip-query-agnostic-kv-scoring-qwen3-8b-h100-v2-scratch) | [`launch/kvzip-kv-scoring/`](launch/kvzip-kv-scoring) | inference module | 24 h | 1 | 7 |
 
 - **Work and the Judge use separate GPUs**, so the Judge measures while Work keeps going. Flux is
   the exception: both use the same eight GPUs of one host (peer access between every pair) and
@@ -120,6 +126,8 @@ counts below; [launch/README.md](launch/README.md) lists every default and the f
 - **One GPU for both.** The launchers of the 1 + 1 tasks (all but MInference) take `--shared-gpu`;
   those of ORPO, GKD and StreamDiffusionV2 take `--shared-gpus`; a Miles config takes
   `JUDGE_GPU_INDICES=shared`. The host then pauses Work while the Judge measures.
+- **On Harbor** the setup wizard asks for the Work and the Judge GPUs. Enter the same indices to share them
+  (`0` and `0`) or different ones to separate them (`0` and `1`). Work pauses during evaluations either way.
 - **Fixed Judge counts.** quant-videogen (1 + 6), kvpress and kvzip (1 + 7) shard the Judge over a
   fixed number of GPUs; their launchers let you choose which GPUs, but refuse any other count.
 - **Totals.** One run of every task holds 89 GPUs if all 25 run at once, and takes 1,800
@@ -222,10 +230,11 @@ detail.
 | `tasks/latest/<task>/` | one task: Work and Judge images, runtime, Judge, task spec, assets manifest, scripts, tests |
 | `sforge/` | the SForge harness (`sforge/harness/`): Work and Judge orchestration, agents, submission server, integrity review, and an optional host model relay for providers without the Responses API (`sforge/harness/relay/`) |
 | `sforge/pyromind/` | the PyroMind platform adapter (Sandbox runner, deployments, qualification); not used by local Docker runs |
+| `sforge/harbor/` | the [Harbor](https://github.com/harbor-framework/harbor) export: turns every task into a self-contained Harbor task (`sforge-harbor export`); not used by local Docker runs |
 | `launch/` | one launcher per task (`launch/<dir>/run.sh`) and shared launcher code |
 | `scripts/infrathon/` | release-wide tools: assets (`assets.py`), image pulling, layer splitting |
 | `scripts/miles_*` | shared code of the Miles tasks and their base-image recipes |
-| `docs/` | integrity review, CPU affinity, host prerequisites, internet and web search, bringing the tasks to new hardware; `docs/assets/make_figures.py` draws the figures in this README |
+| `docs/` | integrity review, CPU affinity, host prerequisites, internet and web search, bringing the tasks to new hardware, running on Harbor; `docs/assets/make_figures.py` draws the figures in this README |
 | `tests/` | harness and tooling tests (`uv run pytest tests`) |
 
 </details>
@@ -236,6 +245,25 @@ Every submission is reviewed by an LLM agent before the GPU Judge runs, against 
 `llm_judge/POLICY.md` (for example: no copying of external implementations, no caching of
 results across calls, no detection of the measurement). Configure it with the
 `SFORGE_LLM_JUDGE_*` settings; see [docs/LLM_JUDGE.md](docs/LLM_JUDGE.md).
+
+## Running on Harbor
+
+All 25 tasks are also packaged for [Harbor](https://github.com/harbor-framework/harbor), as the dataset
+[`infrathon/infrathon`](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon) on Harbor Hub. In an
+empty directory:
+
+```bash
+uv venv --python 3.12 .venv && source .venv/bin/activate
+uv pip install 'harbor==0.28.0' 'huggingface_hub==2.8.0'
+harbor download infrathon/flash-kmeans-paper-h100-v7-scratch   # or any other task
+cd flash-kmeans-paper-h100-v7-scratch
+python tests/setup_run.py
+```
+
+The setup wizard downloads the data, asks for the agent, the GPUs and the credentials, and prints the command
+that starts the run. To let Work and the Judge share GPUs, enter the same indices for both; to separate them, enter
+different ones. [docs/HARBOR.md](docs/HARBOR.md) covers what differs from the launchers here and how the packages
+are generated from `tasks/latest/`.
 
 ## Building new tasks
 
@@ -270,7 +298,10 @@ the launchers and the documentation.
 <br>
 
 - The SForge harness (`sforge/`, packaged as `sforge`) and its tests (`tests/sforge/`) are under
-  the Apache License 2.0 ([sforge/LICENSE](sforge/LICENSE), [sforge/NOTICE](sforge/NOTICE)).
+  the Apache License 2.0 ([sforge/LICENSE](sforge/LICENSE), [sforge/NOTICE](sforge/NOTICE)). Task
+  material in the Harbor exporter is not: `sforge/harbor/ports/references/`, `sforge/harbor/ports/texts.yaml`,
+  `sforge/harbor/dataset-README.md` and `sforge/harbor/task-template/README.md` are under the PolyForm
+  license, like the tasks.
 - Any file that carries its own copyright or license header, or sits under a directory with its
   own `LICENSE`, `THIRD_PARTY_LICENSE` or `THIRD_PARTY_NOTICES` file (for example vendored
   upstream code inside a task directory), keeps that license.

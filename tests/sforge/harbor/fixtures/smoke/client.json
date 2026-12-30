@@ -1,0 +1,10 @@
+{
+  "task_id": "runtime_smoke",
+  "cwd": "/app/lab",
+  "submit_paths": ["candidates", "FINAL_VERSION", "notes.md"],
+  "submit_exclude": [".git/", "build/", "__pycache__/"],
+  "pre_submit_hook": null,
+  "inbox": "/infrathon/inbox",
+  "outbox": "/infrathon/outbox",
+  "max_wait_seconds": 120
+}

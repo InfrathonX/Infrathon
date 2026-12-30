@@ -1,0 +1,182 @@
+# Third-party code in the exported tasks. shared.py writes it to tests/licenses/THIRD_PARTY_NOTICES.md.
+projects:
+  hao-ai-lab/FastVideo:
+    commit: 7f8316423355a2f07db533a5a339ac16e0da31ff
+    license: Apache License 2.0
+  SafeAILab/EAGLE:
+    commit: cb7e0841fe0c206c6ed74a197ad5e2a1f13f5a2b
+    license: Apache License 2.0
+    copyright: Copyright 2025 SafeAI Lab (SAIL). Parts come from Hugging Face Transformers; see the file headers.
+  svg-project/flash-kmeans:
+    commit: b2c1c83b49301dda4807990d0a90ae4bf9cdd3b0
+    license: Apache License 2.0
+  bytedance/flux:
+    commit: 19831ca2d820e3e782ed1d15d8b52d0898b78b26
+    license: Apache License 2.0
+    copyright: Copyright 2025 ByteDance Ltd. and/or its affiliates.
+  NVIDIA/kvpress:
+    commit: 7f359b84
+    license: Apache License 2.0
+    copyright: Copyright (c) 1993-2025 NVIDIA CORPORATION & AFFILIATES.
+  snu-mllab/KVzip:
+    commit: 5d8472975d286e3da6b52178af39d18904330c0d
+    license: MIT License
+    copyright: Copyright (c) 2025 snu-mllab.
+  microsoft/MInference:
+    commit: a4eb395f949ea39e871f9bc586d683390692c6be
+    license: MIT License
+    copyright: Copyright (c) Microsoft Corporation.
+  LMCache/LMCache:
+    commit: f9addd2e4e074f21f26cbda84c3abd932d32ef33
+    license: Apache License 2.0
+  radixark/miles:
+    commit: 78527b9102b3a5f15891128cbec3ac6c2dc4089e
+    license: Apache License 2.0
+    copyright: Copyright 2025 Zhipu AI.
+  radixark/miles_diffusion:
+    commit: 29fde6ee
+    license: Apache License 2.0
+    copyright: Copyright 2025 Zhipu AI.
+  sgl-project/sglang:
+    commit: 859a278e
+    license: Apache License 2.0
+  verl-project/verl-omni:
+    commit: b8b67c9ab1ee45397d429af23c26789425d3fce6
+    license: Apache License 2.0
+    copyright: Copyright 2026 Bytedance Ltd. and/or its affiliates.
+  svg-project/Quant-VideoGen:
+    commit: 0601468f2dbba6a17ac7086faec6d41527cad188
+    license: Apache License 2.0
+  thu-ml/SageAttention:
+    commit: d1a57a546c3d395b1ffcbeecc66d81db76f3b4b5
+    license: Apache License 2.0
+    copyright: Copyright (c) 2024 by SageAttention team.
+  chenfengxu714/StreamDiffusionV2:
+    commit: 2f8ee1c5b6616b115662d190d5213677882d85d7
+    license: Apache License 2.0
+    copyright: See the notice in the file.
+  deepseek-ai/DeepGEMM:
+    commit: 559d79fb6994a58b8a15b4b93bf13ccc16edf247
+    license: MIT License
+    copyright: Copyright (c) 2025 DeepSeek.
+  deepseek-ai/FlashMLA:
+    commit: ba89a3466e9470ad08ab39738d4e7bb66989e1e7
+    license: MIT License
+    copyright: Copyright (c) 2025 DeepSeek.
+  vllm-project/vllm:
+    commit: 3c39dda2a5da9e4b71b5eb61db686bf669374569
+    license: Apache License 2.0
+    copyright: Copyright contributors to the vLLM project.
+  tile-ai/tilelang:
+    commit: f935b2ad27152c9d970b15c666acaf3ed73e5f2a
+    license: MIT License
+    copyright: Copyright (c) Tile-AI. "During the period from December 1, 2024, to Mar 14, 2025, this project is
+      subject to additional collaboration terms with Microsoft Corporation."
+  state-spaces/mamba:
+    commit: e9594ce1c732d97440f0332fdc43170a2294dbfa
+    license: Apache License 2.0
+    copyright: Copyright (c) 2024, Tri Dao, Albert Gu.
+tasks:
+  concurrent-serving:
+  - files: solution/submission--scheduler.py
+    text: extracted from ThunderAgent. MIT License. Copyright (c) 2026 Hao Kang. The license is in
+      `solution/submission--THIRD_PARTY_LICENSE.md`.
+  attn-qat-train:
+  - files: solution/kernel_v002.py
+    project: hao-ai-lab/FastVideo
+  eagle3-spec-decode:
+  - files: solution/solutions--engine_v001--*.py
+    project: SafeAILab/EAGLE
+  flash-kmeans:
+  - files: solution/flash_kmeans_v001.py
+    project: svg-project/flash-kmeans
+    note: with the distance epilogue of commit `39be82a52e66964aaea816c7740db5526bb9fc90`
+  flux-moe-ag:
+  - files: solution/kernel_v001.py
+    project: bytedance/flux
+  kvpress-kv-eviction-scratch:
+  - files: solution/policy_v002.py
+    project: NVIDIA/kvpress
+    note: '`kvpress/presses/expected_attention_press.py`'
+  kvzip-kv-scoring:
+  - files: tests/task_runtime/kv_scoring_metric.py
+    project: microsoft/MInference
+    note: the SCBench metrics, by way of KVzip
+  - files: tests/task_runtime/kv_scoring_metric.py
+    project: snu-mllab/KVzip
+  - files: tests/task_runtime/kv_scoring_metric.py
+    project: NVIDIA/kvpress
+    note: the RULER string match
+  - files: tests/materialize/scripts/prepare_items.py
+    project: snu-mllab/KVzip
+    note: the class `Needle`, from `data/needle/data.py`
+  lmcache-kv-transfer:
+  - files: solution/kernel_v001.cu
+    project: LMCache/LMCache
+    note: '`csrc/cuda/mp_mem_kernels.cu`'
+  miles-alfworld:
+  - files: solution/*.patch
+    project: radixark/miles
+  miles-opd:
+  - files: solution/*.patch
+    project: radixark/miles
+  miles-diffusion-opd:
+  - files: solution/md-opd-reference.patch
+    project: radixark/miles_diffusion
+  miles-diffusion-wan:
+  - files: solution/*.patch
+    project: radixark/miles_diffusion
+  - files: solution/miles_diffusion_wan.patch
+    project: sgl-project/sglang
+    note: the files under `engine_overlay/`
+  - files: solution/miles_diffusion_wan.patch
+    project: verl-project/verl-omni
+    note: the file `hpsv3.py`
+  minference-v3:
+  - files: solution/kernel_v002.py
+    project: microsoft/MInference
+  quant-videogen:
+  - files: solution/submission--codec--*
+    project: svg-project/Quant-VideoGen
+    note: unmodified
+  sageattention-qattn:
+  - files: solution/kernel_v002.py
+    project: thu-ml/SageAttention
+  sdv2-pipeline:
+  - files: solution/candidates--runtime_v002--runtime.py
+    project: chenfengxu714/StreamDiffusionV2
+  standalone-fp8:
+  - files: tests/task_runtime/grouped_fp8_runtime.py
+    project: deepseek-ai/DeepGEMM
+  standalone-kgrouped-wgrad:
+  - files: tests/task_runtime/k_grouped_wgrad_runtime.py
+    project: deepseek-ai/DeepGEMM
+  standalone-paged-gqa-v2:
+  - files: solution/kernel_v002.py
+    project: vllm-project/vllm
+  standalone-sparse-mla-v2:
+  - files: tests/task_runtime/sparse_mla_prefill_runtime.py
+    project: deepseek-ai/FlashMLA
+  tilelang-mamba2-ssd-v2:
+  - files: solution/kernel_v002.py
+    project: tile-ai/tilelang
+  - files: solution/kernel_v002.py
+    project: state-spaces/mamba
+mit: |-
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.

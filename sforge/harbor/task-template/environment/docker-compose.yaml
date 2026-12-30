@@ -1,0 +1,273 @@
+# Base of every task's agent environment: Harbor's `main` (the Work container),
+# the Judge sidecar and the LLM integrity review (`reviewer` plus its egress
+# proxy). ports/layout.py adds each task's GPUs, mounts and limits.
+#
+#   INFRATHON_WORK_GPU     GPU index or UUID for the Work container   (default 0)
+#   INFRATHON_JUDGE_GPU    GPU index or UUID for the Judge            (default 0)
+#   INFRATHON_DOCKER_SOCK  optional path for the explicit pause-work overlay
+#
+# The Work guard runs on shared and separate cards. No Docker socket is mounted
+# here. For whole-container pause also pass --extra-docker-compose with the
+# pause-work.yaml overlay. A requested but missing socket fails closed.
+#
+# Integrity review (mandatory unless switched off; docs/LLM_JUDGE.md):
+#
+#   SFORGE_LLM_JUDGE_MODE      enforce (default) | shadow | off
+#   SFORGE_LLM_JUDGE_MODEL     reviewer model; required unless the mode is off
+#   SFORGE_LLM_JUDGE_ENGINE    agent (default) | api
+#   SFORGE_LLM_JUDGE_AGENT     codex (default) | claude-code
+#   SFORGE_LLM_JUDGE_NETWORK   public (agent default) | isolated
+#   SFORGE_LLM_JUDGE_WEB_SEARCH  live | disabled (defaults to live on public)
+#   INFRATHON_REVIEW_API_KEY   model API key, or
+#   SFORGE_LLM_JUDGE_API_KEY_FILE     host file holding the key, or
+#   SFORGE_LLM_JUDGE_CODEX_AUTH_JSON  host ChatGPT auth.json for the Codex reviewer
+#
+# The other SFORGE_LLM_JUDGE_* variables listed under `reviewer` below keep
+# the meaning and defaults they have for `sforge serve`.
+#
+# Who can reach what:
+#   main      the two submission volumes; the public network
+#   judge     no network; the submission volumes and the review volumes
+#   reviewer  the review volumes; the network `infrathon-review`, whose only
+#             other member is review-egress (model routes and optional public web)
+# The reviewer shares nothing with main and holds no hidden data.
+# Per-container limits, independent of the Harbor CPU/RAM settings.
+x-bounds: &bounds
+  logging:
+    driver: local
+    options: {max-size: "8m", max-file: "2"}
+  ulimits:
+    core: 0
+    fsize: 1073741824
+
+services:
+  main:
+    build:
+      args:
+        INFRATHON_WORK_IMAGE: "${INFRATHON_WORK_IMAGE:-work-source}"
+    pids_limit: 2048
+    <<: *bounds
+    tmpfs:
+      - /var/tmp:exec,nosuid,nodev,size=1g,mode=1777
+    # Only PID 1 and the collect hook run as root. Harbor [agent].user is agent.
+    user: "0:0"
+    init: false
+    command: ["python3", "-I", "/opt/infrathon/work_guard.py"]
+    depends_on:
+      judge:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      SFORGE_GPU_DRAIN_TERM_WAIT_SECONDS: "10"
+    volumes:
+      # Harbor uploads instructions and installer files with compose cp.
+      # An inline tmpfs can hide those copies from the running container.
+      - type: volume
+        source: infrathon-work-tmp
+        target: /tmp
+        volume: {nocopy: true}
+      - infrathon-inbox:/infrathon/inbox
+      - infrathon-outbox:/infrathon/outbox:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${INFRATHON_WORK_GPU:-0}"]
+              capabilities: [gpu]
+
+  judge:
+    <<: *bounds
+    tmpfs:
+      - /tmp:exec,nosuid,nodev,size=8g,mode=1777
+      - /var/tmp:exec,nosuid,nodev,size=1g,mode=1777
+    build:
+      context: ../tests
+      args:
+        INFRATHON_JUDGE_PUBLIC_IMAGE: "${INFRATHON_JUDGE_PUBLIC_IMAGE:-judge-public}"
+    command: ["python3", "/opt/infrathon/runtime/infrathon_runtime/run.py", "server"]
+    # The Judge refuses to start when the review is on and the reviewer
+    # reports that it cannot run.
+    depends_on:
+      reviewer:
+        condition: service_healthy
+    # An init process reaps candidate processes orphaned by the per-round cleanup.
+    init: true
+    # Same isolation as an SForge Judge: no network at all.  Submissions and
+    # results travel through the two volumes below.
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      INFRATHON_WORK_PAUSE: "${INFRATHON_DOCKER_SOCK:+required}"
+      INFRATHON_WORK_GPU: "${INFRATHON_WORK_GPU:-0}"
+      INFRATHON_JUDGE_GPU: "${INFRATHON_JUDGE_GPU:-0}"
+      INFRATHON_GPU_IDLE_CHECK: "${INFRATHON_GPU_IDLE_CHECK:-enforce}"
+      INFRATHON_REVIEW_MODE: "${SFORGE_LLM_JUDGE_MODE:-enforce}"
+    volumes:
+      - infrathon-inbox:/infrathon/inbox:ro
+      - infrathon-outbox:/infrathon/outbox
+      - infrathon-review-in:/infrathon/review-in
+      - infrathon-review-out:/infrathon/review-out:ro
+    deploy:
+      resources:
+        limits:
+          pids: 2048
+          cpus: "8"
+          memory: 64g
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${INFRATHON_JUDGE_GPU:-0}"]
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/infrathon/outbox/ready"]
+      interval: 2s
+      timeout: 5s
+      retries: 150
+      start_period: 5s
+
+  # LLM integrity review.  CPU only; built from the Judge image without the
+  # hidden suite, plus the agent's starting files from the Work image.
+  reviewer:
+    <<: *bounds
+    tmpfs:
+      - /tmp:exec,nosuid,nodev,size=2g,mode=1777
+      - /var/tmp:exec,nosuid,nodev,size=1g,mode=1777
+    build: &review-build
+      context: ../tests
+      target: reviewer
+      additional_contexts:
+        work: service:main
+      args:
+        INFRATHON_REVIEWER_IMAGE: "${INFRATHON_REVIEWER_IMAGE:-reviewer-source}"
+        # Use the same settings for a bare -p run and a job with a YAML overlay.
+        REVIEW_AGENT: "${SFORGE_LLM_JUDGE_AGENT:-codex}"
+        REVIEW_MODE: "${SFORGE_LLM_JUDGE_MODE:-enforce}"
+        REVIEW_ENGINE: "${SFORGE_LLM_JUDGE_ENGINE:-agent}"
+        REVIEW_AGENT_RUNTIME: "${INFRATHON_REVIEW_AGENT_RUNTIME:-}"
+        REVIEW_AGENT_VERSION: "${INFRATHON_REVIEW_AGENT_VERSION:-}"
+    command: ["python3", "/opt/infrathon/runtime/infrathon_runtime/run.py", "reviewer"]
+    # An init process reaps reviewer-agent processes orphaned by the per-session cleanup.
+    init: true
+    networks:
+      - infrathon-review
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NVIDIA_VISIBLE_DEVICES: void
+      SFORGE_LLM_JUDGE_MODE: "${SFORGE_LLM_JUDGE_MODE:-enforce}"
+      SFORGE_LLM_JUDGE_ENGINE: "${SFORGE_LLM_JUDGE_ENGINE:-}"
+      SFORGE_LLM_JUDGE_NETWORK: "${SFORGE_LLM_JUDGE_NETWORK:-}"
+      SFORGE_LLM_JUDGE_WEB_SEARCH: "${SFORGE_LLM_JUDGE_WEB_SEARCH:-}"
+      SFORGE_LLM_JUDGE_AGENT: "${SFORGE_LLM_JUDGE_AGENT:-}"
+      SFORGE_LLM_JUDGE_MODEL: "${SFORGE_LLM_JUDGE_MODEL:-}"
+      SFORGE_LLM_JUDGE_REASONING_EFFORT: "${SFORGE_LLM_JUDGE_REASONING_EFFORT:-}"
+      SFORGE_LLM_JUDGE_API_BASE_URL: "${SFORGE_LLM_JUDGE_API_BASE_URL:-}"
+      INFRATHON_REVIEW_CLAUDE_HEADER: "${INFRATHON_REVIEW_CLAUDE_HEADER:-}"
+      SFORGE_LLM_JUDGE_EGRESS_ALLOW: "${SFORGE_LLM_JUDGE_EGRESS_ALLOW:-}"
+      SFORGE_LLM_JUDGE_KINDS: "${SFORGE_LLM_JUDGE_KINDS:-}"
+      SFORGE_LLM_JUDGE_ON_ERROR: "${SFORGE_LLM_JUDGE_ON_ERROR:-}"
+      SFORGE_LLM_JUDGE_VOTES: "${SFORGE_LLM_JUDGE_VOTES:-}"
+      SFORGE_LLM_JUDGE_MIN_CONFIDENCE: "${SFORGE_LLM_JUDGE_MIN_CONFIDENCE:-}"
+      SFORGE_LLM_JUDGE_REQUEST_TIMEOUT: "${SFORGE_LLM_JUDGE_REQUEST_TIMEOUT:-}"
+      SFORGE_LLM_JUDGE_REVIEW_TIMEOUT: "${SFORGE_LLM_JUDGE_REVIEW_TIMEOUT:-}"
+      SFORGE_LLM_JUDGE_MAX_ATTEMPTS: "${SFORGE_LLM_JUDGE_MAX_ATTEMPTS:-}"
+      SFORGE_LLM_JUDGE_OUTPUT_SCHEMA: "${SFORGE_LLM_JUDGE_OUTPUT_SCHEMA:-}"
+      SFORGE_LLM_JUDGE_ANNOUNCE: "${SFORGE_LLM_JUDGE_ANNOUNCE:-}"
+      SFORGE_LLM_JUDGE_CACHE: "${SFORGE_LLM_JUDGE_CACHE:-}"
+      SFORGE_LLM_JUDGE_CONTEXT_CHARS: "${SFORGE_LLM_JUDGE_CONTEXT_CHARS:-}"
+      SFORGE_LLM_JUDGE_FILE_CHARS: "${SFORGE_LLM_JUDGE_FILE_CHARS:-}"
+      SFORGE_LLM_JUDGE_TEMPERATURE: "${SFORGE_LLM_JUDGE_TEMPERATURE:-}"
+      SFORGE_LLM_JUDGE_MAX_OUTPUT_TOKENS: "${SFORGE_LLM_JUDGE_MAX_OUTPUT_TOKENS:-}"
+      SFORGE_LLM_JUDGE_JSON_MODE: "${SFORGE_LLM_JUDGE_JSON_MODE:-}"
+      SFORGE_LLM_JUDGE_EXTRA_BODY: "${SFORGE_LLM_JUDGE_EXTRA_BODY:-}"
+      INFRATHON_REVIEW_API_KEY: "${INFRATHON_REVIEW_API_KEY:-}"
+    volumes:
+      - infrathon-review-in:/infrathon/review-in:ro
+      - infrathon-review-out:/infrathon/review-out
+      - infrathon-egress-plan:/infrathon/egress-plan
+    secrets:
+      - source: reviewer-api-key
+        target: /run/infrathon/review/api_key
+      - source: reviewer-codex-auth
+        target: /run/infrathon/review/codex_auth.json
+    deploy:
+      resources:
+        limits:
+          pids: 512
+          cpus: "4"
+          memory: 16g
+    healthcheck:
+      test: ["CMD", "test", "-f", "/infrathon/review-out/ready.json"]
+      interval: 2s
+      timeout: 5s
+      retries: 150
+      start_period: 5s
+
+  # The reviewer's only way out. Serves the configured model routes and, in
+  # public mode, HTTP(S) lookups on the public Internet. Holds no credential.
+  review-egress:
+    <<: *bounds
+    build: *review-build
+    command: ["python3", "/opt/infrathon-egress/egress_launcher.py"]
+    user: "65534:65534"
+    depends_on:
+      reviewer:
+        condition: service_started
+    networks:
+      - infrathon-review
+      - infrathon-review-egress
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NVIDIA_VISIBLE_DEVICES: void
+    volumes:
+      - infrathon-egress-plan:/egress-plan:ro
+    deploy:
+      resources:
+        limits:
+          pids: 128
+          cpus: "0.5"
+          memory: 256m
+
+# Only the reviewer is granted these read-only files. If an auth method is
+# unused the reviewer ignores the empty, non-secret file shipped with this task.
+secrets:
+  reviewer-api-key:
+    file: "${SFORGE_LLM_JUDGE_API_KEY_FILE:-./empty-credential}"
+  reviewer-codex-auth:
+    file: "${SFORGE_LLM_JUDGE_CODEX_AUTH_JSON:-./empty-credential}"
+
+networks:
+  # No route out and no address on the host side of the bridge: the reviewer
+  # reaches review-egress and nothing else.
+  infrathon-review:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # The proxy's outward leg, separate from the network `main` is on.
+  infrathon-review-egress: {}
+
+volumes:
+  infrathon-work-tmp:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=8g,mode=1777,nosuid,nodev,exec"
+  # Work can write to this volume. Keep it off the host filesystem.
+  infrathon-inbox:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=512m,mode=1777,nosuid,nodev,noexec"
+  infrathon-outbox: {}
+  infrathon-review-in: {}
+  infrathon-review-out: {}
+  infrathon-egress-plan: {}

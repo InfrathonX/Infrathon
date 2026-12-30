@@ -1,0 +1,53 @@
+schema_version = "1.4"
+
+artifacts = [
+  { source = "/var/lib/infrathon/export", service = "judge" },
+  { source = "/var/lib/infrathon/review", service = "reviewer" },
+]
+
+[task]
+name = "@package@"
+version = "@version@"
+description = @description@
+authors = [{ name = "The Infrathon authors" }]
+keywords = ["infrathon", "gpu", "h100", "@phase@", "@category@"]
+
+[metadata]
+infrathon_task_id = "@task_id@"
+category = "@category@"
+phase = "@phase@"
+budget_hours = @budget_hours@
+score_unit = "@score_unit@"
+score_direction = "@score_direction@"
+
+[agent]
+timeout_sec = @agent_timeout@
+user = "agent"
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = @verifier_timeout@
+
+[[verifier.collect]]
+command = "sforge-submit --final-snapshot"
+user = "root"
+timeout_sec = 300.0
+
+# Finish the running submission, then review the final snapshot.
+[[verifier.collect]]
+service = "judge"
+command = "python3 /opt/infrathon/runtime/infrathon_runtime/run.py drain --timeout @drain_timeout@"
+timeout_sec = @drain_hook_timeout@
+
+[verifier.environment]
+@judge_limits@
+network_mode = "no-network"
+
+[environment]
+@work_limits@
+
+[environment.healthcheck]
+command = "test -f /infrathon/outbox/ready && test -S /run/infrathon/submit.sock"
+interval_sec = 2.0
+timeout_sec = 10.0
+retries = 30

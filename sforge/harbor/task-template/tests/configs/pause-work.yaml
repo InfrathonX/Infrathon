@@ -1,0 +1,13 @@
+# Trusted hosts only. This gives Judge access to the host Docker engine.
+# A read-only mount protects the socket path, not access to the Docker API.
+services:
+  judge:
+    environment:
+      INFRATHON_WORK_PAUSE: required
+    volumes:
+      - type: bind
+        source: "${INFRATHON_DOCKER_SOCK:-/var/run/docker.sock}"
+        target: /run/infrathon/docker.sock
+        read_only: true
+        bind:
+          create_host_path: false

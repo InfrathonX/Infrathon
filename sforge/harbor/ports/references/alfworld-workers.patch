@@ -1,0 +1,74 @@
+diff --git a/examples/alfworld/alfworld_env.py b/examples/alfworld/alfworld_env.py
+--- a/examples/alfworld/alfworld_env.py
++++ b/examples/alfworld/alfworld_env.py
+@@ -61,18 +61,48 @@
+ 
+ 
++# Each PDDL episode maps a fresh, unlinked copy of libdownward.so. Closing
++# the game does not unmap it. Retire a process only between complete episodes.
++_RECYCLE_AFTER = 8
++
++
++def _retire(conn, proc):
++    try:
++        conn.send(None)
++    finally:
++        conn.close()
++        proc.join(10)
++        if proc.is_alive():
++            proc.terminate()
++            proc.join(5)
++        if proc.is_alive():
++            proc.kill()
++            proc.join(5)
++        proc.close()
++
++
+ class EnvPool:
+     def __init__(self, num_workers: int):
+-        ctx = mp.get_context("spawn")
+-        self._conns, self._locks, self._load = [], [], []
+-        for _ in range(num_workers):
+-            parent, child = ctx.Pipe()
+-            ctx.Process(target=_worker, args=(child,), daemon=True).start()
+-            self._conns.append(parent)
+-            self._locks.append(asyncio.Lock())
+-            self._load.append(0)
++        self._ctx = mp.get_context("spawn")
++        self._conns = [None] * num_workers
++        self._procs = [None] * num_workers
++        self._served = [0] * num_workers
++        self._load = [0] * num_workers
++        self._locks = [asyncio.Lock() for _ in range(num_workers)]
++        for w in range(num_workers):
++            self._start(w)
+         self._ids = itertools.count()
++
++    def _start(self, w):
++        parent, child = self._ctx.Pipe()
++        proc = self._ctx.Process(target=_worker, args=(child,), daemon=True)
++        proc.start()
++        child.close()
++        self._conns[w], self._procs[w] = parent, proc
++        self._served[w] = 0
+ 
+     async def _call(self, w: int, op: str, eid: int, arg=None):
+         async with self._locks[w]:
++            if op == "reset" and self._conns[w] is None:
++                self._start(w)
+             self._conns[w].send((op, eid, arg))
+             status, out = await asyncio.to_thread(self._conns[w].recv)
+@@ -94,5 +124,12 @@
+             await self._call(handle[0], "close", handle[1])
+         finally:
+-            self._load[handle[0]] -= 1
++            w = handle[0]
++            self._load[w] -= 1
++            self._served[w] += 1
++            if self._load[w] == 0 and self._served[w] >= _RECYCLE_AFTER:
++                # Detach before yielding, so a new reset cannot use the old pipe.
++                conn, proc = self._conns[w], self._procs[w]
++                self._conns[w] = self._procs[w] = None
++                await asyncio.to_thread(_retire, conn, proc)
+ 
+ 

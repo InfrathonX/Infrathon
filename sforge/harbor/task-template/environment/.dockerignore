@@ -1,0 +1,16 @@
+**/__pycache__/
+**/*.pyc
+docker-compose.yaml
+empty-credential
+**/.env*
+**/auth.json
+**/*.auth.json
+**/*.key
+**/final_cases.json
+port_setup.py
+upstream_assets.py
+materialize/
+prepare_extra.py
+host/
+host_*.py
+serving_*

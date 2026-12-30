@@ -1,0 +1,17 @@
+{
+  "commit": "9ca12a6d46b8873b5a0d9a1cddab84460eb1209e",
+  "files": {
+    "sforge/harness/agent_runtime.py": "026b0b9f656667fc61d542e65b80dccbecb8a14e97e08f6e34204fd0abef7787",
+    "sforge/harness/llm_judge/__init__.py": "0490a40b9891ee1dd5cb6dc8af5d22c3d97fce679dc1ba35248baf8ca04f2ced",
+    "sforge/harness/llm_judge/agent_engine.py": "f38e143347d85535473b9800025b9c229bfe1d518ec86d3b647f2bd73334236b",
+    "sforge/harness/llm_judge/bundle.py": "47a4b5eedd13d77b287e8891cebc0acecd30241fc065092498158fa34b20c475",
+    "sforge/harness/llm_judge/client.py": "e11f2429dcdefd12c3b6292c95a94db22be5bcaf5d51a56ea43b4042b6e24eef",
+    "sforge/harness/llm_judge/config.py": "3d1bcf2b1821a034388d63cd8d2c64c28262871958de0c2adb2a4080085db348",
+    "sforge/harness/llm_judge/egress.py": "e5b65fd03709a07bae7ca817dc84db75e02a95a413fe4830fc85705988b52c5a",
+    "sforge/harness/llm_judge/egress_proxy.py": "082014255b8f1b96a23027f4feec5a8164efc20717ceccb199d9ba1ed39ef160",
+    "sforge/harness/llm_judge/policy.py": "00faba2f82462c297b510c0fac042cba6e60edda99d2ff39035270aaa2a4054c",
+    "sforge/harness/llm_judge/prompt.py": "8702a1709a3fb8279485a9f413db06a3b7acb0692cc671557989955a99984dd1",
+    "sforge/harness/llm_judge/reviewer.py": "c6f8746552b946800476f9ff6879d78d6857acf18bef62a2909fab0557e2f28f"
+  },
+  "source": "Infrathon (SForge harness)"
+}
