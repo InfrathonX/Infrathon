@@ -39,9 +39,9 @@ JUDGE_IMAGE="${BENCHMARK_NAME}.judge.${TASK_ID}:local"
 JUDGE_PUBLIC_IMAGE="${BENCHMARK_NAME}.judge-public.${TASK_ID}:local"
 # The frozen final holdout ships as a manifest on the Judge-only path: one
 # (dataset, revision, file, row, sha256) record per item.  The items
-# themselves are rebuilt from the pinned Hugging Face parquet files at build
-# time (scripts/prepare_items.py materialize) and staged 0600 into the Judge
-# build context; they are never committed and never reach the Work image.
+# themselves (built with scripts/prepare_items.py) lie next to it and are staged
+# 0600 into the Judge build context; they are never committed and never reach
+# the Work image.
 FINAL_MANIFEST_PATH="${MIGRATION_ROOT}/judge/private/final_manifest.json"
 # Infrathon assets: with INFRATHON_ASSETS_ROOT set, the Judge-only inputs come from
 # <INFRATHON_ASSETS_ROOT>/<task directory>/judge/ instead (scripts/infrathon/assets.py).
@@ -53,9 +53,6 @@ if [[ -n "${INFRATHON_ASSETS_ROOT:-}" ]]; then
 fi
 FINAL_ITEMS_CONTEXT="${LOGS_DIR}/build/final-items-context"
 KV_EVICTION_MODEL_REPO="${KV_EVICTION_MODEL_REPO:-${HF_HUB_CACHE:-${HF_HOME:-${HOME}/.cache/huggingface}/hub}/models--Qwen--Qwen3-8B}"
-# Hugging Face hub cache holding the pinned dataset snapshots (RULER,
-# LongBench, LooGLE, Zero-SCROLLS); scripts/prepare_items.py lists the pins.
-KV_EVICTION_HF_HUB="${KV_EVICTION_HF_HUB:-${HF_HUB_CACHE:-${HF_HOME:-${HOME}/.cache/huggingface}/hub}}"
 SFORGE_PYTHON="${SFORGE_PYTHON:-${PYTHON_BIN}}"
 TASK_ENTRY="${MIGRATION_ROOT}/scripts/sforge_entry.py"
 export KV_EVICTION_MODEL_REPO
@@ -113,7 +110,6 @@ ensure_docker_group() {
     SFORGE_PYTHON="${SFORGE_PYTHON}"
     TASK_ENTRY="${TASK_ENTRY}"
     KV_EVICTION_MODEL_REPO="${KV_EVICTION_MODEL_REPO}"
-    KV_EVICTION_HF_HUB="${KV_EVICTION_HF_HUB}"
     TASKS_DIR="${TASKS_DIR}"
     LOGS_DIR="${LOGS_DIR}"
     ARTIFACTS_DIR="${ARTIFACTS_DIR}"
@@ -398,20 +394,6 @@ judge_gpu_uuids() {
   done
 }
 
-# Python with pyarrow + tokenizers for scripts/prepare_items.py.  Uses
-# KV_EVICTION_DATA_PYTHON when set, otherwise a uv-managed venv under LOGS_DIR.
-data_python() {
-  if [[ -n "${KV_EVICTION_DATA_PYTHON:-}" ]]; then
-    echo "${KV_EVICTION_DATA_PYTHON}"; return
-  fi
-  local venv="${LOGS_DIR}/data-venv"
-  if [[ ! -x "${venv}/bin/python" ]]; then
-    require_command uv
-    uv venv -q --python 3.11 "${venv}" >&2
-    uv pip install -q --python "${venv}/bin/python" pyarrow==25.0.1 transformers==4.57.1 tokenizers==0.22.2 jinja2 >&2
-  fi
-  echo "${venv}/bin/python"
-}
 
 wait_for_http() {
   local url="$1"

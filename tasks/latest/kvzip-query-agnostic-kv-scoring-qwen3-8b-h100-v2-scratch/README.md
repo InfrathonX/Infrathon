@@ -99,8 +99,7 @@ Data: the public suite (63 rows from SQuAD validation, GSM8K train, a public nee
 generated SCBench-format rows and RULER) ships in the Work image and shares no row with the
 held-out suite. Every scored `sforge-submit` during Work and the final evaluation run the same
 held-out suite of 1,812 rows (about 7,000 questions) covering all twelve tasks, with private
-needle statements. The held-out rows are rebuilt at image build time from pinned public
-datasets and checked against a Judge-only manifest. Feedback is aggregate only: the primary
+needle statements. The rows are checked against a Judge-only manifest. Feedback is aggregate only: the primary
 score, the three ratio scores, the three group scores, overhead ratios and every check.
 
 Scheduled evaluation is off; the agent submits manually with `sforge-submit`, which waits for
@@ -130,19 +129,13 @@ the full suite; the Judge requires 1.25 x that plus 1 GiB free); it refuses to s
 1. Assets. `tasks/latest/kvzip-query-agnostic-kv-scoring-qwen3-8b-h100-v2-scratch/assets/fetch.sh`
    fetches into `INFRATHON_ASSETS_ROOT` (default `~/.cache/infrathon/assets`) and verifies:
    - `Qwen/Qwen3-8B` (the frozen model, Work and Judge), pinned revision, from Hugging Face;
-   - the build-time sources of the held-out rows: `rajpurkar/squad`, `openai/gsm8k`,
-     `Jang-Hyun/SCBench-preprocessed` and `simonjegou/ruler`, pinned revisions;
-   - `Jang-Hyun/Fast-KVzip`, used only at build time to compute the weight-free fingerprint
-     for the released-weights gate;
-   - the Judge-only held-out manifest and private needles, from the dataset's `judge/` part
-     (not in the repository; the build reads them from `INFRATHON_ASSETS_ROOT`).
-
-   The build also clones `snu-mllab/KVzip` at the pinned commit for its needle generator and
-   essay files (`KV_SCORING_KVZIP_REPO` to use an existing checkout).
+   - the Judge-only held-out rows, their manifest, the private needles and the weight-free
+     fingerprint of `Jang-Hyun/Fast-KVzip` for the released-weights gate, from the Infrathon
+     dataset's `judge/` part (not in the repository; the build reads them from
+     `INFRATHON_ASSETS_ROOT`).
 2. Images. `INFRATHON_PULL=1 tasks/latest/kvzip-query-agnostic-kv-scoring-qwen3-8b-h100-v2-scratch/scripts/build_images.sh`
    pulls the published Work and public Judge images and builds the held-out Judge layer
-   locally; without `INFRATHON_PULL=1` it builds everything from source. In both modes it rebuilds
-   the held-out rows and checks each against the manifest.
+   locally; without `INFRATHON_PULL=1` it builds everything from source.
 3. Run.
 
    ```bash
@@ -207,11 +200,11 @@ Lightweight checks without a GPU: `scripts/validate_layout.py <task dir>` and
   `5d8472975d286e3da6b52178af39d18904330c0d` (MIT code; Paul Graham essays as haystack).
 - Model: `Qwen/Qwen3-8B` at revision `b968826d9c46dd6066d109eabc6255188de91218`.
   Apache-2.0 (per its model card).
-- Data (pinned revisions, see `assets/manifest.json`): `Jang-Hyun/SCBench-preprocessed` (MIT),
+- Data (pinned revisions, see `scripts/prepare_items.py`): `Jang-Hyun/SCBench-preprocessed` (MIT),
   `rajpurkar/squad` (CC BY-SA 4.0), `openai/gsm8k` (MIT), [`simonjegou/ruler`](https://huggingface.co/datasets/simonjegou/ruler)
   (no license declared on the Hub; it follows the upstream RULER source, whose QA tasks draw on
-  SQuAD and HotpotQA). The held-out rows are third-party text and are
-  not redistributed; every host rebuilds them.
+  SQuAD and HotpotQA). The held-out rows contain text from these sources, which keeps their
+  licenses.
 - `Jang-Hyun/Fast-KVzip` (MIT) is used only to build the weight-free fingerprint and the
   host-only oracle; submissions may not use it (see the rules above).
 

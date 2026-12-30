@@ -15,7 +15,7 @@ Preserve these scientific identities byte for byte:
 - the 5,000-item final holdout `final-holdout-v2`, frozen as
   `judge/private/final_manifest.json` (SHA-256
   `e0bf8572a0a9ca37195af0aa8ac963388a4d389fb20339e4e60115965e08ed65`); the
-  rebuilt `final_items.jsonl.gz` must hash to
+  `final_items.jsonl.gz` must hash to
   `e8230ff7e5d98c742fe94340989d8d2574d2d0f283e8573fa81a58a2771a8476`;
 - the frozen Qwen3-8B binding, the context-only Phase A, the bitmask handoff,
   the trusted Phase-B replay, the three ratios (0.5 / 0.75 / 0.875), the
@@ -37,8 +37,8 @@ nvidia-smi`, and ≥ 150 GB free on Docker's data root. In addition:
 
 | Need | Why |
 | --- | --- |
-| the four pinned Hugging Face datasets in a local hub cache (§3) | `scripts/prepare_items.py materialize` rebuilds the holdout from them at every build; no network is used |
-| a data Python with `pyarrow`, `transformers`, `tokenizers`, `jinja2` | `KV_EVICTION_DATA_PYTHON`, or let `scripts/lib.sh` create a uv venv under the logs directory |
+| `final_items.jsonl.gz` from `assets/fetch.sh` | staged into the Judge image at every build; the four pinned Hugging Face datasets in a local hub cache (§3) are needed only to repeat the selection |
+| a data Python with `pyarrow`, `transformers`, `tokenizers`, `jinja2` | only for `scripts/prepare_items.py` |
 | a local Qwen3-8B HF repository with `refs/main` | bind-mounted read-only; `hf download --revision` does not write `refs/main`, create it with the pinned revision |
 | ≥ 12 GB free in the Judge container's `/tmp` | the Phase A → Phase B handoff for 5,000 items is ~8 GB; the verifier refuses to start below 1.25 × estimate + 1 GiB |
 
@@ -83,9 +83,8 @@ the outcome is a **new suite identity** whose scores are not comparable.
 
 The repository holds the public items and the holdout **manifest** (dataset,
 revision, parquet file, row and SHA-256 per item), never the holdout text.
-`scripts/build_images.sh` runs `prepare_items.py materialize`, which rebuilds
-the 5,000 items, checks every SHA-256 against the manifest and aborts on any
-difference; the file is staged 0600 into a build context that only the Judge
+`scripts/build_images.sh` checks the SHA-256 of the 5,000 fetched items and
+aborts on any difference; the file is staged 0600 into a build context that only the Judge
 image reads. `scripts/validate_layout.py` proves no Work build context admits
 a holdout file and no Work-visible file names a holdout source.
 
@@ -93,8 +92,6 @@ a holdout file and no Work-visible file names a holdout source.
 
 ```bash
 export KV_EVICTION_MODEL_REPO=<local Qwen3-8B HF repo>
-export KV_EVICTION_HF_HUB=<hub cache with the four datasets>
-export KV_EVICTION_DATA_PYTHON=<python with pyarrow + transformers>   # optional
 bash scripts/build_images.sh
 ```
 

@@ -39,11 +39,10 @@ JUDGE_IMAGE="${BENCHMARK_NAME}.judge.${TASK_ID}:local"
 JUDGE_PUBLIC_IMAGE="${BENCHMARK_NAME}.judge-public.${TASK_ID}:local"
 # The frozen final holdout ships as a manifest on the Judge-only path: one
 # (dataset, revision, file, row, sha256) record per item.  The items
-# themselves are rebuilt from the pinned Hugging Face parquet files at build
-# time (scripts/prepare_items.py materialize) and staged 0600 into the Judge
-# build context; they are never committed and never reach the Work image.
+# themselves (built with scripts/prepare_items.py) lie next to it and are staged
+# 0600 into the Judge build context; they are never committed and never reach
+# the Work image.
 FINAL_MANIFEST_PATH="${MIGRATION_ROOT}/judge/private/final_manifest.json"
-PRIVATE_NEEDLES_PATH="${MIGRATION_ROOT}/judge/private/needle_private.json"
 # Infrathon assets: with INFRATHON_ASSETS_ROOT set, the Judge-only inputs come from
 # <INFRATHON_ASSETS_ROOT>/<task directory>/judge/ instead (scripts/infrathon/assets.py).  A public
 # checkout has no in-repository copy; it uses the default asset root that
@@ -54,17 +53,9 @@ if [[ -z "${judge_assets_root}" && ! -f "${FINAL_MANIFEST_PATH}" ]]; then
 fi
 if [[ -n "${judge_assets_root}" ]]; then
   FINAL_MANIFEST_PATH="${judge_assets_root}/$(basename "${MIGRATION_ROOT}")/judge/final_manifest.json"
-  PRIVATE_NEEDLES_PATH="${judge_assets_root}/$(basename "${MIGRATION_ROOT}")/judge/needle_private.json"
 fi
 FINAL_ITEMS_CONTEXT="${LOGS_DIR}/build/final-items-context"
 KV_SCORING_MODEL_REPO="${KV_SCORING_MODEL_REPO:-${HF_HUB_CACHE:-${HF_HOME:-${HOME}/.cache/huggingface}/hub}/models--Qwen--Qwen3-8B}"
-# Hugging Face hub cache holding the pinned dataset snapshots (SQuAD, GSM8K,
-# SCBench-preprocessed, RULER); scripts/prepare_items.py lists the pins.
-KV_SCORING_HF_HUB="${KV_SCORING_HF_HUB:-${HF_HUB_CACHE:-${HF_HOME:-${HOME}/.cache/huggingface}/hub}}"
-# snu-mllab/KVzip checkout at the pinned commit: its PaulGrahamEssays files
-# are the NIAH haystack.  Cloned under LOGS_DIR when not given.
-KV_SCORING_KVZIP_REPO="${KV_SCORING_KVZIP_REPO:-}"
-KVZIP_COMMIT="5d8472975d286e3da6b52178af39d18904330c0d"
 SFORGE_PYTHON="${SFORGE_PYTHON:-${PYTHON_BIN}}"
 TASK_ENTRY="${MIGRATION_ROOT}/scripts/sforge_entry.py"
 export KV_SCORING_MODEL_REPO
@@ -122,8 +113,6 @@ ensure_docker_group() {
     SFORGE_PYTHON="${SFORGE_PYTHON}"
     TASK_ENTRY="${TASK_ENTRY}"
     KV_SCORING_MODEL_REPO="${KV_SCORING_MODEL_REPO}"
-    KV_SCORING_HF_HUB="${KV_SCORING_HF_HUB}"
-    KV_SCORING_KVZIP_REPO="${KV_SCORING_KVZIP_REPO}"
     TASKS_DIR="${TASKS_DIR}"
     LOGS_DIR="${LOGS_DIR}"
     ARTIFACTS_DIR="${ARTIFACTS_DIR}"
@@ -407,36 +396,12 @@ judge_gpu_uuids() {
   done
 }
 
-kvzip_repo() {
-  local repo="${KV_SCORING_KVZIP_REPO:-${LOGS_DIR}/upstream/KVzip}"
-  if [[ ! -d "${repo}/.git" ]]; then
-    require_command git; mkdir -p "$(dirname "${repo}")"
-    git clone -q https://github.com/snu-mllab/KVzip.git "${repo}" >&2
-  fi
-  [[ "$(git -C "${repo}" rev-parse HEAD)" == "${KVZIP_COMMIT}" ]] || git -C "${repo}" checkout -q "${KVZIP_COMMIT}" >&2
-  [[ "$(git -C "${repo}" rev-parse HEAD)" == "${KVZIP_COMMIT}" ]] || die "KVzip checkout is not at ${KVZIP_COMMIT}"
-  echo "${repo}"
-}
 
 model_snapshot() {
   local revision; revision="$(validate_model_repo "${KV_SCORING_MODEL_REPO}")"
   echo "${KV_SCORING_MODEL_REPO}/snapshots/${revision}"
 }
 
-# Python with pyarrow + tokenizers for scripts/prepare_items.py.  Uses
-# KV_SCORING_DATA_PYTHON when set, otherwise a uv-managed venv under LOGS_DIR.
-data_python() {
-  if [[ -n "${KV_SCORING_DATA_PYTHON:-}" ]]; then
-    echo "${KV_SCORING_DATA_PYTHON}"; return
-  fi
-  local venv="${LOGS_DIR}/data-venv"
-  if [[ ! -x "${venv}/bin/python" ]]; then
-    require_command uv
-    uv venv -q --python 3.11 "${venv}" >&2
-    uv pip install -q --python "${venv}/bin/python" pyarrow==25.0.1 transformers==4.57.1 tokenizers==0.22.2 jinja2 >&2
-  fi
-  echo "${venv}/bin/python"
-}
 
 wait_for_http() {
   local url="$1"

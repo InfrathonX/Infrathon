@@ -18,7 +18,7 @@ Preserve these scientific identities byte for byte:
   `d3e69ab7a4aa17fc30fc089439e6ea8be4ab473e386d9e636e793caa8aca38b9`) plus the
   three private needles `judge/private/needle_private.json` (SHA-256
   `51b496d2477e7c1ac7c4f4a4e607a6a9ae6c6425143a3cd4b326f1ae6b7b472e`); the
-  rebuilt `final_items.jsonl.gz` must hash to
+  `final_items.jsonl.gz` must hash to
   `6ec0115d8daf2b0199643fa067f3ce4f69445bd7825f118809ee71c36e0b0fd0`;
 - the frozen Qwen3-8B binding, the context-only Phase A with the fresh-copy
   repeat call, the trusted Phase-B chunked decode, the three retention ratios
@@ -41,8 +41,8 @@ nvidia-smi tar`, and ≥ 150 GB free on Docker's data root. In addition:
 
 | Need | Why |
 | --- | --- |
-| the pinned datasets in a local hub cache and a KVzip checkout (§3) | `scripts/prepare_items.py materialize` rebuilds the holdout at every build; no network is used |
-| a data Python with `pyarrow`, `transformers`, `tokenizers`, `jinja2` | `KV_SCORING_DATA_PYTHON`, or the uv venv `scripts/lib.sh` creates |
+| `final_items.jsonl.gz` from `assets/fetch.sh` | staged into the Judge image at every build; the pinned datasets in a local hub cache and a KVzip checkout (§3) are needed only to repeat the selection |
+| a data Python with `pyarrow`, `transformers`, `tokenizers`, `jinja2` | only for `scripts/prepare_items.py` |
 | a local Qwen3-8B HF repository with `refs/main` | bind-mounted read-only; create `refs/main` with the pinned revision |
 | ≥ 36 GB free in the Judge container's `/tmp` | Phase A hands Phase B FP32 scores, ~27 GB for 1,812 rows; the verifier refuses to start below 1.25 × estimate + 1 GiB |
 
@@ -90,8 +90,8 @@ identity**, not corruption.
 
 The repository holds the public rows, the holdout **manifest** (source,
 revision, row and SHA-256 per row) and the private needles, never the holdout
-text. `scripts/build_images.sh` runs `prepare_items.py materialize`, compares
-the rebuild with the manifest and stages `final_items.jsonl.gz` 0600 into a
+text. `scripts/build_images.sh` checks the SHA-256 of the fetched rows and stages
+`final_items.jsonl.gz` 0600 into a
 build context that only the Judge image reads. `scripts/validate_layout.py`
 proves no Work build context admits the manifest or the needles and that no
 Work-visible file contains a needle sentence.
@@ -100,9 +100,6 @@ Work-visible file contains a needle sentence.
 
 ```bash
 export KV_SCORING_MODEL_REPO=<local Qwen3-8B HF repo>
-export KV_SCORING_HF_HUB=<hub cache with the four datasets>
-export KV_SCORING_KVZIP_REPO=<KVzip checkout at 5d84729>
-export KV_SCORING_DATA_PYTHON=<python with pyarrow + transformers>   # optional
 bash scripts/build_images.sh
 ```
 

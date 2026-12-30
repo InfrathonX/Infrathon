@@ -1834,7 +1834,7 @@
   },
   "frozen_instance": {
     "path": "judge/private/final_manifest.json",
-    "provenance": "scripts/prepare_items.py build (seed kvzip-scoring-v2) following the KVzip eval protocol; rows rebuilt from pinned sources and compared at image build",
+    "provenance": "scripts/prepare_items.py build (seed kvzip-scoring-v2) following the KVzip eval protocol; rows shipped as final_items.jsonl.gz, SHA-256-checked by the Judge",
     "sha256": "d3e69ab7a4aa17fc30fc089439e6ea8be4ab473e386d9e636e793caa8aca38b9"
   },
   "role": "final",

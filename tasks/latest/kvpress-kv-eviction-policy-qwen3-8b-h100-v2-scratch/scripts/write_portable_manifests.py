@@ -65,7 +65,7 @@ def main() -> int:
     write("resource-manifest.json", resources("task_core", "scientific contract: runtime, trusted Judge code, briefs, public items, frozen holdout manifest, item generator, integrity policy",
                                               "launch and deployment plumbing (build-resource-manifest.json)", TASK_CORE))
     write("build-resource-manifest.json", resources("delivery", "image build inputs, Work lab files, launch adapters and contract tooling",
-                                                    ["the frozen holdout items (rebuilt at image build from judge/private/final_manifest.json)"], DELIVERY))
+                                                    ["the frozen holdout items (final_items.jsonl.gz, SHA-256 per item in judge/private/final_manifest.json)"], DELIVERY))
     public = rt.PUBLIC_ITEMS; quick = {x["item_id"] for x in rt.suite_items("quick")}; one = {x["item_id"] for x in rt.suite_items("one")}
     fam = collections.Counter(x["family"] for x in public)
     cases = [{"item_id": x["item_id"], "family": x["family"], "task": x["task"], "context_tokens": x["meta"]["context_tokens"], "in_one": x["item_id"] in one,
@@ -78,7 +78,7 @@ def main() -> int:
     final_cases = [{"item_id": e["item_id"], "family": e["family"], "context_tokens": e["context_tokens"], "ratios_per_mille": [500, 750, 875], "role": "performance",
                     "measurement_mode": MODE, "weight": {"numerator": 1, "denominator": counts[e["family"]]}} for e in manifest["items"]]
     frozen = {"path": "judge/private/final_manifest.json", "sha256": hashlib.sha256((ROOT / "judge/private/final_manifest.json").read_bytes()).hexdigest(),
-              "provenance": "scripts/prepare_items.py build (seed kvpress-kv-eviction-v2) from the pinned kvpress registry datasets; items rebuilt and SHA-256-checked at image build"}
+              "provenance": "scripts/prepare_items.py build (seed kvpress-kv-eviction-v2) from the pinned kvpress registry datasets; items shipped as final_items.jsonl.gz, SHA-256-checked by the Judge"}
     for name, role in (("final-suite-manifest.json", "final"), ("interactive-suite-manifest.json", "interactive")):
         doc = {"schema_version": 1, "suite_id": rt.FINAL_SUITE_ID, "role": role, "case_counts": {"total": len(final_cases), "scored_performance": len(final_cases), "zero_weight_hard_gate": 0},
                "counts_per_family": counts, "frozen_instance": frozen, "same_suite_for_interactive_and_final": True, "cases": "__LIST__"}

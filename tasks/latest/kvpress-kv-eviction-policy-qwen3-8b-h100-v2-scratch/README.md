@@ -123,18 +123,15 @@ CPU/memory of 56 CPUs and 88 GiB (`8 x N` CPUs and `32 + 8 x N` GiB for the `N` 
 ## Running
 
 1. Assets: `tasks/latest/kvpress-kv-eviction-policy-qwen3-8b-h100-v2-scratch/assets/fetch.sh`
-   (files under `INFRATHON_ASSETS_ROOT`). It downloads `Qwen/Qwen3-8B` and the four source datasets
-   (`simonjegou/ruler`, `Xnhyacinth/LongBench`, `simonjegou/loogle`, `simonjegou/zero_scrolls`)
-   from their Hugging Face repositories at pinned revisions into the Hugging Face cache, and the
-   Judge-only frozen holdout manifest from the dataset's `judge/` part (not in the repository;
-   the build reads it from `INFRATHON_ASSETS_ROOT`). The holdout items are
-   third-party text and are not redistributed: the image build rebuilds them from the pinned
-   datasets and checks every item's SHA-256 against the manifest.
+   (files under `INFRATHON_ASSETS_ROOT`). It downloads `Qwen/Qwen3-8B` at a pinned revision into
+   the Hugging Face cache, and the Judge-only frozen holdout (its items and their manifest) from the
+   Infrathon dataset's `judge/` part (not in the repository; the build reads it from
+   `INFRATHON_ASSETS_ROOT`).
 2. Images: `INFRATHON_PULL=1 tasks/latest/kvpress-kv-eviction-policy-qwen3-8b-h100-v2-scratch/scripts/build_images.sh`
    pulls the published Work and public Judge images and builds the holdout layer
    (`images/judge/Dockerfile.private`) locally; without `INFRATHON_PULL=1` it builds everything from
-   source. `KV_EVICTION_MODEL_REPO` (the cache folder of `Qwen/Qwen3-8B`) and
-   `KV_EVICTION_HF_HUB` (the hub cache with the datasets) default to the Hugging Face cache.
+   source. `KV_EVICTION_MODEL_REPO` (the cache folder of `Qwen/Qwen3-8B`) defaults to the Hugging
+   Face cache.
 3. Run:
 
    ```bash
@@ -184,7 +181,7 @@ Oracle (`oracle/FINAL_VERSION` = 2; full 5,000-item final holdout, H100 NVL):
   the dataset registry its items come from. kvpress itself is not installed in the images.
 - `Qwen/Qwen3-8B` at revision `b968826d9c46dd6066d109eabc6255188de91218`, Apache-2.0 (per its
   model card).
-- Datasets at pinned revisions:
+- Datasets at pinned revisions. The held-out items contain text from them, which keeps its license:
 
   | Hugging Face dataset | revision | license on the Hub |
   |---|---|---|

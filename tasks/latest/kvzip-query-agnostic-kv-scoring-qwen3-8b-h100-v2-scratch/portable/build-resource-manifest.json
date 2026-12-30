@@ -1,7 +1,7 @@
 {
   "boundary": {
     "excludes": [
-      "the frozen holdout items (rebuilt at image build from judge/private/final_manifest.json)"
+      "the frozen holdout items (final_items.jsonl.gz, SHA-256 per item in judge/private/final_manifest.json)"
     ],
     "includes": "image build inputs, Work lab files, launch adapters and contract tooling",
     "kind": "delivery"

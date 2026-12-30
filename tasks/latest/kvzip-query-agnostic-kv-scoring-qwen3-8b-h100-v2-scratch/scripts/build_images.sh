@@ -14,10 +14,9 @@ require_command sha256sum
 mkdir -p "${LOGS_DIR}/build"
 
 # The final holdout is a frozen manifest (judge/private/final_manifest.json).
-# Its items are rebuilt here from the pinned Hugging Face parquet files and
-# every item's SHA-256 is checked against the manifest; a mismatch aborts the
-# build.  The rebuilt file is staged 0600 into a build context only the Judge
-# image reads.
+# assets/fetch.sh installs the items next to it.  They are checked against
+# assets/manifest.json and staged 0600 into a build context only the Judge image
+# reads; the Judge checks every item's SHA-256 against the final manifest.
 [[ -f "${FINAL_MANIFEST_PATH}" && ! -L "${FINAL_MANIFEST_PATH}" ]] || die "missing final manifest: ${FINAL_MANIFEST_PATH}"
 manifest_sha256="$(sha256sum "${FINAL_MANIFEST_PATH}" | awk '{print $1}')"
 [[ "$(jq -er '.suite_id' "${FINAL_MANIFEST_PATH}")" == "final-holdout-v2" ]] || die "final manifest has an unexpected suite_id"
@@ -25,19 +24,19 @@ item_count="$(jq -er '.row_count' "${FINAL_MANIFEST_PATH}")"
 [[ "${item_count}" == "1812" ]] || die "final manifest must contain 1812 rows, found ${item_count}"
 
 rm -rf -- "${FINAL_ITEMS_CONTEXT}"; mkdir -p "${FINAL_ITEMS_CONTEXT}"; chmod 0700 "${FINAL_ITEMS_CONTEXT}"
-"$(data_python)" "${MIGRATION_ROOT}/scripts/prepare_items.py" materialize \
-  --hf-hub "${KV_SCORING_HF_HUB}" --model-dir "$(model_snapshot)" --kvzip-repo "$(kvzip_repo)" \
-  --private-needles "${PRIVATE_NEEDLES_PATH}" --manifest "${FINAL_MANIFEST_PATH}" \
-  --out "${FINAL_ITEMS_CONTEXT}/final_items.jsonl.gz"
+for name in final_items.jsonl.gz released_weights_fingerprint.pt; do
+  staged="$(dirname "${FINAL_MANIFEST_PATH}")/${name}"
+  [[ -f "${staged}" && ! -L "${staged}" ]] || die "missing ${staged} (run assets/fetch.sh)"
+  install -m 0600 "${staged}" "${FINAL_ITEMS_CONTEXT}/${name}"
+  expected="$(jq -er --arg path "judge/${name}" '.assets[] | select(.path == $path) | .sha256' "${MIGRATION_ROOT}/assets/manifest.json")"
+  [[ "$(sha256sum "${FINAL_ITEMS_CONTEXT}/${name}" | awk '{print $1}')" == "${expected}" ]] || die "${staged} has an unexpected SHA-256"
+done
 install -m 0600 "${FINAL_MANIFEST_PATH}" "${FINAL_ITEMS_CONTEXT}/final_manifest.json"
-chmod 0600 "${FINAL_ITEMS_CONTEXT}/final_items.jsonl.gz"
 items_sha256="$(sha256sum "${FINAL_ITEMS_CONTEXT}/final_items.jsonl.gz" | awk '{print $1}')"
 [[ "$(sha256sum "${FINAL_ITEMS_CONTEXT}/final_manifest.json" | awk '{print $1}')" == "${manifest_sha256}" ]] \
   || die "final manifest build-context copy is not byte-identical"
-# Judge-only fingerprint of the released Fast KVzip gates (no weights) for the
-# released-weights gate; the source checkpoints are pinned by revision and SHA-256.
-"${ORACLE_ASSET_PYTHON:-${PYTHON_BIN}}" "${MIGRATION_ROOT}/scripts/prepare_released_weights_fingerprint.py" \
-  --out "${FINAL_ITEMS_CONTEXT}/released_weights_fingerprint.pt"
+# Judge-only fingerprint of the released Fast KVzip gates (no weights), for the
+# released-weights gate; made with scripts/prepare_released_weights_fingerprint.py.
 fingerprint_sha256="$(sha256sum "${FINAL_ITEMS_CONTEXT}/released_weights_fingerprint.pt" | awk '{print $1}')"
 
 build_args=(--network host --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg NO_PROXY --build-arg http_proxy --build-arg https_proxy --build-arg no_proxy)

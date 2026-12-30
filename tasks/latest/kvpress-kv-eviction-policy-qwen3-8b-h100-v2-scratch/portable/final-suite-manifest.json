@@ -5014,7 +5014,7 @@
   },
   "frozen_instance": {
     "path": "judge/private/final_manifest.json",
-    "provenance": "scripts/prepare_items.py build (seed kvpress-kv-eviction-v2) from the pinned kvpress registry datasets; items rebuilt and SHA-256-checked at image build",
+    "provenance": "scripts/prepare_items.py build (seed kvpress-kv-eviction-v2) from the pinned kvpress registry datasets; items shipped as final_items.jsonl.gz, SHA-256-checked by the Judge",
     "sha256": "e0bf8572a0a9ca37195af0aa8ac963388a4d389fb20339e4e60115965e08ed65"
   },
   "role": "final",

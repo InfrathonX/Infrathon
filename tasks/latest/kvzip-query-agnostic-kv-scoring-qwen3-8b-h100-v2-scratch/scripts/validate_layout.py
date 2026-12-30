@@ -95,7 +95,7 @@ def validate_private_inputs(root: Path) -> list[str]:
     if "FROM ${JUDGE_PUBLIC_IMAGE}" not in holdout_layer: errors.append("Judge holdout layer must be built FROM the public Judge image")
     if "--from=final_items final_manifest.json final_items.jsonl.gz released_weights_fingerprint.pt" not in holdout_layer: errors.append("Judge holdout layer must copy the holdout from the final_items build context")
     build = (root / "scripts/build_images.sh").read_text(encoding="utf-8")
-    for fragment in ('prepare_items.py" materialize', 'prepare_released_weights_fingerprint.py" \\', '--build-context "final_items=${FINAL_ITEMS_CONTEXT}"', 'install -m 0600 "${FINAL_MANIFEST_PATH}"'):
+    for fragment in ('install -m 0600 "${staged}"', '--build-context "final_items=${FINAL_ITEMS_CONTEXT}"', 'install -m 0600 "${FINAL_MANIFEST_PATH}"'):
         if fragment not in build: errors.append(f"scripts/build_images.sh: missing {fragment!r}")
     manifest_path = found.get(SENSITIVE_JUDGE_INPUTS[0])
     if manifest_path is not None:
