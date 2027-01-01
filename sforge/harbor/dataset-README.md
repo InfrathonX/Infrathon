@@ -1,11 +1,12 @@
-# Infrathon on Harbor
+# Infrathon (Harbor version)
 
 **[GitHub](https://github.com/InfrathonX/Infrathon)** · **[Paper](https://arxiv.org/abs/2611.11995)** · **[Website](https://infrathonx.github.io)** · **[Data](https://huggingface.co/datasets/Infrathon/Infrathon)**
 
-The 25 tasks of [Infrathon](https://github.com/InfrathonX/Infrathon), packaged for
-[Harbor](https://github.com/harbor-framework/harbor). An agent has 12 or 24 hours to make a real ML system
-faster or better, and an independent Judge scores its submissions on held-out workloads. The benchmark, its
-results and each task's rules are described in the Infrathon repository; this page covers running it with Harbor.
+This is the [Harbor](https://github.com/harbor-framework/harbor) version of Infrathon, a benchmark in which an agent
+has 12 or 24 hours to make a real ML system faster or better and an independent Judge scores its submissions on
+held-out workloads. It has the same 25 tasks as the
+[original version on GitHub](https://github.com/InfrathonX/Infrathon), which runs on Infrathon's own harness, SForge,
+and produced the paper's results. The rules of each task are described there; this page covers running them with Harbor.
 
 ![How a run works: the agent edits and tests in its Work container and submits; an LLM integrity review passes or rejects the submission; the Judge runs the held-out workloads and scores it; the feedback goes back to the agent. The result is the best valid score within the time budget.](https://infrathonx.github.io/assets/img/homepage/run-overview.gif)
 
@@ -53,13 +54,13 @@ The agent works on the Work GPUs, and the Judge measures on the Judge GPUs. The 
 
 The agent is paused during evaluations either way. All tasks support the H100 NVL 94 GB and the H100 SXM 80 GB.
 
-## Differences from Infrathon's own harness
+## Differences from the original version
 
 - The agent is stopped during every evaluation, so evaluations take time out of its budget.
 - The integrity reviewer can use the public web, and a submission it cannot review is not evaluated.
 - An agent whose CLI exits is not restarted.
 
-Compare Harbor results with each other rather than with the published ones.
+Compare Harbor results with each other rather than with those of the original version.
 
 ## License
 
