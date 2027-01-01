@@ -60,9 +60,11 @@ score it reaches within its budget.
 
 ## News
 
-- **[2026/12]** 🔥 **NEW: Infrathon is on [Harbor](https://github.com/harbor-framework/harbor).** All 25 tasks are on
-  [Harbor Hub](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon/latest/readme) and run without cloning this
-  repository. See [Running on Harbor](#running-on-harbor).
+- **[2026/12]** 🔥 **NEW: the Harbor version of Infrathon is out.** The same 25 tasks can now also be run with
+  [Harbor](https://github.com/harbor-framework/harbor), directly from [Harbor Hub](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon/latest/readme).
+  See [Running on Harbor](#running-on-harbor). The original version remains available.
+- **[2026/11]** Infrathon is released: the [paper](https://arxiv.org/abs/2611.11995) and the original version in this
+  repository, which runs the 25 tasks with our own harness, SForge. See [Quick start](#quick-start).
 
 ## What agents do with 24 hours
 
@@ -249,9 +251,10 @@ results across calls, no detection of the measurement). Configure it with the
 
 ## Running on Harbor
 
-All 25 tasks are also packaged for [Harbor](https://github.com/harbor-framework/harbor), as the dataset
-[`infrathon/infrathon`](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon) on Harbor Hub. In an
-empty directory:
+Infrathon comes in two versions with the same 25 tasks: the original one in this repository, which runs on SForge
+([Quick start](#quick-start)) and produced the paper's results, and a [Harbor](https://github.com/harbor-framework/harbor)
+version, the dataset [`infrathon/infrathon`](https://hub.harborframework.com/orgs/infrathon/datasets/infrathon/latest/readme) on
+Harbor Hub. To run the Harbor version, in an empty directory:
 
 ```bash
 uv venv --python 3.12 .venv && source .venv/bin/activate
